@@ -9,15 +9,30 @@
 <link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
 <script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
-<script src="art.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script></head>
+<script src="art.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script><script src="header.js" defer></script></head>
 <body>
 <header><div class="wrap head">
 <a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
-<nav aria-label="Main">
+<nav class="main-nav" aria-label="Main">
 <a href="#start" data-tab="new"><i data-icon="plus"></i>New delivery</a>
 <a href="#runs" data-tab="runs"><i data-icon="package"></i>My runs<span id="count" hidden></span></a>
-<a href="#gps" data-tab="gps"><i data-icon="pin"></i>GPS map</a><a href="/driver" class="driverNav"><i data-icon="driver"></i>Driver</a><a href="#runs" id="stripeTests">Pro</a><a href="/account.html" class="accountNav">Account</a></nav>
-<div class="tools"><button type="button" class="hours" data-act="hours" aria-haspopup="dialog"><span class="hoursMark"><i data-icon="clock"></i><b>24/7</b></span><span>Emergency<br>requests</span></button><span class="location"><i data-icon="pin"></i>Denver, CO</span><button data-act="help" aria-label="Help"><i data-icon="help"></i><span>Help</span></button></div>
+<a href="#gps" data-tab="gps"><i data-icon="pin"></i>Track order</a>
+</nav>
+<div class="head-actions">
+<a class="accountNav" href="/account.html"><i data-icon="driver"></i>Account</a>
+<details class="head-more" id="headMore">
+<summary>More<span class="menu-chevron" aria-hidden="true"></span></summary>
+<div class="head-menu">
+<a href="#runs" id="stripeTests"><span>Pro membership</span></a>
+<button type="button" data-act="hours" aria-haspopup="dialog"><i data-icon="clock"></i><span>24/7 emergency requests</span></button>
+<button type="button" data-act="help" aria-haspopup="dialog"><i data-icon="help"></i><span>Help</span></button>
+<div class="menu-separator"></div>
+<a href="/driver"><i data-icon="driver"></i><span>Driver</span></a>
+<a href="/owner.html"><span>Owner dashboard</span></a>
+<div class="menu-location"><i data-icon="pin"></i>Denver, CO</div>
+</div>
+</details>
+</div>
 </div></header>
 <main id="main">
 <div id="start">
