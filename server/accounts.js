@@ -101,7 +101,7 @@ async function history(env,f,id,token,admin=false){
 }
 function ownerAllowed(req,env){
  const pwd=env.DARTRUN_OWNER_PASSWORD;
- return typeof pwd==='string'&&pwd.length>=20&&pwd!==env.DARTRUN_DRIVER_PASSWORD&&safeEqual(req.headers.get('authorization'),'Bearer '+pwd);
+ return typeof pwd==='string'&&pwd.length>=16&&pwd!==env.DARTRUN_DRIVER_PASSWORD&&safeEqual(req.headers.get('authorization'),'Bearer '+pwd);
 }
 export async function handleAccounts(req,env=process.env,f=fetch){
  try{
