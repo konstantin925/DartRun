@@ -44,3 +44,14 @@ nav a.driverNav{color:var(--cyan)}
 @media(min-width:761px) and (max-width:1080px){.head nav{gap:14px;margin:0}.head nav a{font-size:.86rem}.head nav a i,.head .location{display:none}}
 @media(max-width:760px){.head nav{flex-basis:100%;order:3;min-height:48px}.head{height:auto;flex-wrap:wrap}.head nav a{height:48px;flex:1;gap:4px;white-space:nowrap}.head nav a:first-child{flex:1.3}.head nav a i{display:none}}
 @media(max-width:415px){.head nav a{font-size:.78rem}.head nav a:last-child{flex:.72}.head nav a:first-child{flex:1.29}}
+/* Reserve a full touch row for all five actions on phones. */
+@media(max-width:760px){
+ .head nav:has(#stripeTests){gap:0 4px}
+ .head nav:has(#stripeTests) a{flex:1 0 auto}
+}
+@media(max-width:355px){
+ .head nav:has(#stripeTests){gap:0 3px}
+ .head nav:has(#stripeTests) a{font-size:.74rem;gap:2px}
+ .head nav #count{padding:1px 3px;font-size:.66rem}
+}
+@media(min-width:761px) and (max-width:850px){.head nav:has(#stripeTests){gap:0 10px}}

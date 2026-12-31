@@ -35,6 +35,7 @@ console.log('Checkout, estimates, plain names, partial orders and payments passe
 const simulate=()=>{
  const els={'#review':{},'#manualDriver':{checked:false},'#send':{}};
  globalThis.$=key=>els[key];
+ globalThis.attachStripeCheckout=()=>{};
  globalThis.draft=()=>({type:0,shop:true,pm:'authorized',parts:shopExamples[0],fee:35,base:25,rush:10});
  globalThis.resetDraft=globalThis.save=globalThis.setMode=()=>{};
  globalThis.go=dest=>{globalThis.screen=dest};
