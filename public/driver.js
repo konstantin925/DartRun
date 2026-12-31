@@ -45,7 +45,7 @@ async function join(code){
  busy=true;notice();
  try{
   if(!code){
-   const order={id:1048,shop:true,sample:true,pm:'approved',load:'Small items',when:'ASAP',site:'1550 Market St, Denver, CO',notes:'Meet the foreman at the north gate.',pickup:'Any hardware store nearby',parts:[['100573633',6],['100152392',1]].map(([sku,qty])=>{
+   const order={id:1048,shop:true,sample:true,pm:'approved',load:tierLabel(0),when:'ASAP',site:'1550 Market St, Denver, CO',notes:'Meet the foreman at the north gate.',pickup:'Any hardware store nearby',parts:[['100573633',6],['100152392',1]].map(([sku,qty])=>{
     const {name,unit,cost}=products.find(item=>item.sku===sku);
     return {name,unit,cost,qty}
    })};

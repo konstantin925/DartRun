@@ -4,12 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000943">
 <title>DartRun | 24/7 job site delivery requests in Denver</title>
-<meta name="description" content="Try a DartRun delivery. Choose a load size, set the pickup and job site, and follow a sample run from the counter to your crew.">
+<meta name="description" content="Try a DartRun delivery. Choose a delivery tier, set the pickup and job site, and follow a sample run from the counter to your crew.">
 <link rel="icon" href="media/dartrun.webp">
 <link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
 <script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
-<script src="art.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script><script src="header.js" defer></script></head>
+<script src="art.js" defer></script><script src="tiers.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script><script src="header.js" defer></script></head>
 <body>
 <header><div class="wrap head">
 <a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
@@ -51,9 +51,9 @@
 <button data-act="mode" data-mode="pickup" aria-pressed="true"><i data-icon="store"></i><span>Pick up my order<small>My order is ready at the supply house.</small></span><b class="radio"></b></button>
 <button data-act="mode" data-mode="shop" aria-pressed="false"><i data-icon="cart"></i><span>Shop for me<small>Buy exact quantities at a hardware store.</small></span><b class="radio"></b></button>
 </div>
-<div class="between sizeHeading"><h3>Choose a load size</h3><button data-act="sizes" class="text"><i data-icon="help"></i>Help me choose</button></div>
+<div class="between sizeHeading"><h3>Choose a delivery tier</h3><button data-act="sizes" class="text"><i data-icon="help"></i>Help me choose</button></div>
 <div class="choices" id="choices"></div>
-<div class="hintbar"><span class="demo">Prices below each size cover delivery only.</span><span class="demo"><i data-icon="info"></i>Demo only. No charges or real deliveries.</span></div>
+<div class="hintbar"><span class="demo">Tier prices cover delivery only.</span><span class="demo"><i data-icon="info"></i>Demo only. No charges or real deliveries.</span></div>
 </section></div>
 <section id="details" hidden class="wrap inner">
 <div class="heading">

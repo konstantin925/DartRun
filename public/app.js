@@ -1,11 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const loads=[
- {name:'Small items',example:'Fits in a small box',base:25,items:'1 small box, about 8 lb',tip:'Choose this if you can carry the whole order in one small box.'},
- {name:'Long items',example:'Needs extra length',base:45,items:'1 bundle, 10 ft long',tip:'Choose this if any piece is long and narrow. Tell us the length of the longest piece.'},
- {name:'Bulky items',example:'Large or stacked loads',base:65,items:'3 large boxes, 25 lb each',tip:'Choose this for a large item or several boxes. Tell us the size and weight if you know them.'}
-];
+const loads=deliveryTiers;
 const modal=$('#modal'),form=$('#order');
 const get=id=>$('#'+id).value.trim();
 const picture=i=>'<span aria-hidden="true" class="loadArt load'+i+'"></span>';
@@ -28,7 +24,7 @@ function popup(title,content){
 modal.addEventListener('click',ev=>{if(ev.target===modal){const b=modal.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)modal.close()}});
 function help(){popup('How DartRun works',`<ol><li><b>Pick up my order.</b> Already ordered? Have the store hold it for a driver and give us the order number.</li><li><b>Shop for me.</b> Choose any nearby store or name one. Enter the item, size and quantity. We average matching prices per box, pack or piece. A single price is labeled. The receipt determines the materials cost.</li><li><b>Checkout.</b> Review your items and delivery fee, then tap Pay to try the demo. You can also request project manager approval.</li><li><b>Track your run.</b> My runs shows when your order is on the way and when it arrives. Follow the shopping list in My runs. Use Demo dispatch to flag unavailable items. Shopping pauses until the exact item is found. The demo takes one minute after approval, plus any pauses.</li></ol>
 <p class="muted">This is a Denver demo. ${staticPilot?'Tracking is simulated. You can see your own location and set a job pin.':'Driver runs share order details with the assigned driver. Other orders stay in this browser. Optional GPS sharing sends your phone’s latest position to the paired map.'} No payments, deliveries or messages go out.</p><button class="primary wide" data-act="close">Got it</button>`)}
-function sizes(){popup('Which load fits?',loads.map((l,i)=>`<button class="sizeOption" data-act="choose" data-type="${i}">${picture(i)}<span><b>${l.name}</b><small>${l.tip}</small></span></button>`).join(''))}
+function sizes(){popup('Which DartRun tier fits?',loads.map((l,i)=>`<button class="sizeOption" data-act="choose" data-type="${i}">${picture(i)}<span><b>${l.name}</b><small>${l.tip}</small></span></button>`).join(''))}
 function toggleStore(){
  const other=get('supplier')==='other';
  $('#shopBranch').hidden=get('shopStore')!=='specific';$('#pmNote').hidden=!$('#pm').checked;

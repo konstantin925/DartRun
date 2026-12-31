@@ -16,7 +16,7 @@ function showOrders(orders){
  byId('orders').innerHTML=orders.length?orders.map(o=>{
   const d=o.details||{},status=o.payment_state==='authorized'?(o.accepted_at?'Accepted':'New order'):o.payment_state==='captured'?'Captured (test)':'Canceled';
   return '<article class="panel inbox-order"><div class="order-top"><div><h3>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</h3><p class="muted">'+esc(new Date(o.created_at).toLocaleString())+'</p></div><span class="order-status">'+status+'</span></div>'+
-  '<b>'+ (d.shop?'Shop for materials':'Pick up prepaid order')+'</b><dl class="order-fields">'+field('Pickup',d.pickup)+field('Order number',d.ticket)+field('Job site',d.site)+field('Delivery time',d.when)+field('Notes',d.notes)+field('Items',d.items)+'</dl>'+
+  '<b>'+ (d.shop?'Shop for materials':'Pick up prepaid order')+'</b><dl class="order-fields">'+field('Delivery tier',tierLabel(d.type))+field('Pickup',d.pickup)+field('Order number',d.ticket)+field('Job site',d.site)+field('Delivery time',d.when)+field('Notes',d.notes)+field('Items',d.items)+'</dl>'+
   (d.parts?.length?'<ul class="order-items">'+d.parts.map(p=>'<li>'+esc(p.qty)+' × '+esc(p.name)+'<small> · SKU '+esc(p.sku)+'</small></li>').join('')+'</ul>':'')+
   '<div class="row"><span>Authorized maximum (test)</span><strong>'+dollars(o.service+o.material_limit)+'</strong></div>'+
   (o.payment_state==='authorized'&&!o.accepted_at?'<button class="primary wide" data-accept="'+esc(o.id)+'">Accept test order</button>':'')+

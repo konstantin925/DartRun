@@ -117,7 +117,16 @@ export async function handleAccounts(req,env=process.env,f=fetch){
    const r=await call(env,f,'/auth/v1/signup?redirect_to='+encodeURIComponent(origin(env)+'/account.html'),{method:'POST',body:{email:address,password:b.password,data:{dartrun_username:name}}});
    if(!r.ok){if(r.status===429)throw fail('Too many attempts. Please wait before trying again.',429);if(r.status>=500)throw fail('Registration failed. Username may be taken, or the account database may need setup.',409);throw fail('Could not create the account. Check the username, email and password.',400)}
    // Do not disclose whether an existing email was registered. Confirmation is handled by Auth.
-   return reply({message:'Check your email to confirm your account, then sign in. If you already registered, sign in instead.'});
+   return reply({message:'Your first sign-in requires email confirmation. Check your inbox and spam folder, open the verification link, then sign in. If already registered and confirmed, sign in normally.'});
+  }
+  if(b?.act==='resend-verification'){
+   const address=normalized(b.email);
+   if(!email(address))throw fail('Enter a valid email address.');
+   const r=await call(env,f,'/auth/v1/resend?redirect_to='+encodeURIComponent(origin(env)+'/account.html'),{method:'POST',body:{type:'signup',email:address}});
+   if(r.status===429)throw fail('Please wait before requesting another verification email.',429);
+   if(r.status>=500)throw fail('Email service unavailable. Try again later.',503);
+   // Never expose whether the email exists or has already been verified.
+   return reply({message:'If this account still needs verification, we will send a new link. Check your inbox and spam folder.'});
   }
   if(b?.act==='login'){
    let address=normalized(b.login);
@@ -129,7 +138,7 @@ export async function handleAccounts(req,env=process.env,f=fetch){
     address=p[0]?.email||'nonexistent-login@example.invalid';
    }
    const r=await call(env,f,'/auth/v1/token?grant_type=password',{method:'POST',body:{email:address,password:b.password}});
-   if(!r.ok){if(r.status===429)throw fail('Too many attempts. Please wait before trying again.',429);if(r.status>=500)throw fail('Authentication service unavailable.',503);throw fail('Invalid username or password, or email not confirmed.',401)}
+   if(!r.ok){if(r.status===429)throw fail('Too many attempts. Please wait before trying again.',429);if(r.status>=500)throw fail('Authentication service unavailable.',503);if(r.data?.code==='email_not_confirmed'||r.data?.error_code==='email_not_confirmed')return reply({error:'Confirm your email before signing in. Check your inbox or request a new email below.',code:'email_not_confirmed'},403);throw fail('Invalid username or password.',401)}
    const c=sessionCookies(r.data),u=await userFor(env,f,r.data.access_token);
    if(!u)throw fail('Confirm your email before signing in.',403);
    const profile=await profileFor(env,f,u,r.data.access_token);

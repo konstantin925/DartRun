@@ -8,7 +8,7 @@ const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222
 const customers=[{id:A,username:'alice',email:'alice@example.invalid',email_verified:true,created_at:'2026-01-01T00:00:00Z',saved_address:''},{id:B,username:'bob',email:'bob@example.invalid',email_verified:true,created_at:'2026-01-01T00:00:00Z',saved_address:''}];
 const orders=[{id:'a'.repeat(64),customer_id:A,payment_state:'authorized',details:{site:'Alice site'},service:3500,material_limit:0},{id:'b'.repeat(64),customer_id:B,payment_state:'authorized',details:{site:'Bob site'},service:3500,material_limit:0},{id:'c'.repeat(64),customer_id:null,payment_state:'authorized',details:{site:'Guest site'},service:3500,material_limit:0}];
 const accessA='valid.access.alice',accessB='valid.access.bob',refreshA='valid.refresh.alice';
-let stripeCount=0,meta,registerBody,logoutCount=0;
+let stripeCount=0,meta,registerBody,resendBody,logoutCount=0;
 const user=token=>token===accessA?customers[0]:token===accessB?customers[1]:null;
 const fake=async(raw,opts={})=>{
  const u=new URL(raw),method=opts.method||'GET',token=opts.headers?.Authorization?.replace('Bearer ','');
@@ -22,9 +22,11 @@ const fake=async(raw,opts={})=>{
  if(u.pathname.startsWith('/auth/v1/')){
   assert.equal(opts.headers.apikey,env.SUPABASE_PUBLISHABLE_KEY);
   if(u.pathname.endsWith('/signup')){registerBody=body;return Response.json({id:'new-id'})}
+  if(u.pathname.endsWith('/resend')){resendBody=body;assert.equal(p.get('redirect_to'),origin+'/account.html');return Response.json({})}
   if(u.pathname.endsWith('/token')){
    if(p.get('grant_type')==='refresh_token'&&body.refresh_token===refreshA)return Response.json({access_token:accessA,refresh_token:refreshA,expires_in:3600});
    const c=customers.find(c=>c.email===body.email);
+   if(c&&body.password==='unconfirmed-password')return Response.json({code:'email_not_confirmed'},{status:400});
    if(c&&body.password==='test-password')return Response.json({access_token:c.id===A?accessA:accessB,refresh_token:refreshA,expires_in:3600});
    return Response.json({}, {status:400});
   }
@@ -57,6 +59,10 @@ assert.equal((await account({act:'identity'},200)).d.customer,null);
 await account({act:'signup',username:'Bad space',email:'new@example.invalid',password:'test-password'},400);
 await account({act:'signup',username:'NEW_USER',email:'New@example.invalid',password:'test-password'},200);
 assert.deepEqual(registerBody.data,{dartrun_username:'new_user'});
+await account({act:'resend-verification',email:'not-an-email'},400);
+await account({act:'resend-verification',email:'New@example.invalid'},200);
+assert.deepEqual(resendBody,{type:'signup',email:'new@example.invalid'});
+assert.equal((await account({act:'login',login:'alice',password:'unconfirmed-password'},403)).d.code,'email_not_confirmed');
 await account({act:'login',login:'alice',password:'wrong'},401);
 const login=await account({act:'login',login:'ALICE',password:'test-password'},200);
 assert.equal(login.d.customer.id,A);assert(!JSON.stringify(login.d).includes(accessA));
