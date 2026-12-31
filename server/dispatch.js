@@ -44,7 +44,8 @@ async function db(env,fetcher,query,method='GET',body,prefer){
  if(prefer)headers.Prefer=prefer;
  const r=await fetcher(url+'/rest/v1/dartrun_test_orders?'+query,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
  if(!r.ok)throw fail('Test dispatch database unavailable.',503);
- return r.status===204?[]:await r.json();
+ const raw=await r.text();
+ return raw.trim()?JSON.parse(raw):[];
 }
 const one=async(env,f,id)=> (await db(env,f,'id=eq.'+id+'&limit=1'))[0];
 const patch=(env,f,id,condition,fields)=>db(env,f,'id=eq.'+id+condition,'PATCH',fields,'return=representation');
