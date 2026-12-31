@@ -49,7 +49,7 @@ h3,.name{font-weight:700;font-size:1.22rem;line-height:1.26;letter-spacing:-.03e
 .choice{display:flex;flex-direction:column;text-align:left;align-items:stretch;padding:18px 23px 21px;transition:box-shadow .16s,transform .16s,border-color .16s;gap:0}
 .choice:hover{transform:translateY(-3px);border-color:#00b8cc;box-shadow:0 7px 16px #02123614}
 .choice:active{transform:translateY(0)}
-.loadArt{display:block;flex:none;width:clamp(112px,10vw,140px);aspect-ratio:1;background:url(media/load-sizes.webp) left center / 300% 100% no-repeat;align-self:center}
+.loadArt{display:block;flex:none;width:clamp(112px,10vw,140px);aspect-ratio:1;background:url(media/dart-tiers.webp) left center / 300% 100% no-repeat;align-self:center}
 .load1{background-position:center}.load2{background-position:right center}
 .choice .loadArt{margin:-6px auto 4px}
 .choice .name{font-size:1.39rem;display:block}.desc,small,.muted,.quiet{color:var(--muted);font-weight:400}
@@ -506,3 +506,7 @@ dialog:has(.catalog),dialog:has(#specForm){width:min(94%,575px)}
  .head .main-nav a svg{width:15px}
  .head-actions>.accountNav,.head-more>summary{font-size:.84rem;padding-inline:8px}
 }
+
+/* The longer tier name wraps naturally instead of pushing the price or button off-screen. */
+.choiceText{min-width:0}.choice .name{overflow-wrap:normal;line-height:1.2}.choice .desc{line-height:1.35}
+@media(max-width:380px){.choice .name{font-size:.97rem}.choice .desc{font-size:.78rem}.choice .loadArt{max-width:70px}}

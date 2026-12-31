@@ -4,8 +4,8 @@ let mode='pickup',partNumber=0;
 const shopping=()=>mode==='shop';
 const shopExamples=[
  [["100573633",6],["100152392",1]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty})),
- [{name:'8 ft level',qty:1}],
- [{name:'Large storage bin with lid',qty:2}]
+ [['196197',3],['492801',4],['303357779',2]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty})),
+ [['505709',10]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty}))
 ];
 const anyStore='Any hardware store nearby';
 function setMode(m){
