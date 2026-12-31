@@ -66,3 +66,19 @@ await call('phone','collect',{key:pilotKey,spent:0},400);
 await call('phone','collect',{key:pilotKey,spent:1200});
 assert.equal((await call('crew','status',{key:pilot.key})).job.spent,1200);
 console.log('New shopping flow and demo receipt passed');
+
+// Practice must work on a static deployment with no assignment database.
+const {readFileSync}=await import('node:fs');
+const {runInNewContext}=await import('node:vm');
+const driver=readFileSync('public/driver.js','utf8');
+const step=runInNewContext(driver.slice(driver.indexOf('function practiceStep('),driver.indexOf('async function update('))+'\npracticeStep');
+const demo={stage:0,parts:[{state:'waiting'}]};
+assert(step(demo,'arrive',{store:'  '}));assert.equal(demo.stage,0);
+assert(!step(demo,'arrive',{store:'Practice store'}));
+assert(!step(demo,'item',{index:0,state:'missing'}));
+assert(step(demo,'collect',{spent:750}));assert.equal(demo.stage,1);
+assert(!step(demo,'item',{index:0,state:'found'}));
+assert(!step(demo,'collect',{spent:750}));assert.equal(demo.spent,750);
+assert(!step(demo,'deliver',{handoff:'North gate'}));
+assert.equal(demo.stage,3);assert.equal(demo.handoff,'North gate');
+console.log('Offline driver practice passed.');
