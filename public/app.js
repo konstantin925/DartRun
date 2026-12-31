@@ -16,7 +16,7 @@ function save(msg){
 function updateCount(){let n=runs.filter(r=>r.stage<3).length;$('#count').textContent=n;$('#count').hidden=!n}
 window.addEventListener('storage',ev=>{if(ev.key===storage){runs=read();updateCount();if(isBoard())showBoard()}});
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, from ${l.base}">${picture(i)}<span class="choiceText"><span class="name">${i===2?'Bucket<br>of Darts':l.name}</span><span class="motion-price"><strong>${l.base}</strong><span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
+$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, from &#36;${l.base}">${picture(i)}<span class="choiceText"><span class="name">${i===2?'Bucket<br>of Darts':l.name}</span><span class="motion-price"><strong>&#36;${l.base}</strong><span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
 function popup(title,content){
  modal.innerHTML=`<div class="between"><h2 id="dlgTitle">${title}</h2><button class="square" data-act="close" aria-label="Close">${icon('x')}</button></div>${content}`;
  if(!modal.open)modal.showModal()

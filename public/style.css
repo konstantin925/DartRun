@@ -568,3 +568,9 @@ dialog:has(.catalog),dialog:has(#specForm){width:min(94%,575px)}
  #choices .choice .name{font-size:1.1rem}
  #choices .motion-price{padding-inline:11px}
 }
+
+/* Give the illustrated tiers the same visual weight as the reference. */
+#choices .choice .loadArt{transform:scale(1.33)}
+#choices .choice .name,#choices .motion-price strong{-webkit-text-stroke:.35px currentColor}
+@media(max-width:540px){#choices .choice .loadArt{transform:scale(1.13)}}
+@media(prefers-reduced-motion:reduce){#choices .choice{transition:none}}
