@@ -8,7 +8,7 @@
 <main class="account-main owner-main">
 <div class="account-title"><div><p class="overline">Owner only</p><h1>Customers</h1></div><button id="logout" class="text" hidden>Sign out</button></div>
 <p id="message" class="account-message" role="status" hidden></p>
-<form class="panel account-form" id="signin"><label for="ownerPassword">Owner password</label><input id="ownerPassword" type="password" autocomplete="current-password" minlength="20" required><button type="submit" class="primary wide">Open customers</button></form>
+<form class="panel account-form" id="signin"><label for="ownerPassword">Owner password</label><input id="ownerPassword" type="password" autocomplete="current-password" minlength="16" required><button type="submit" class="primary wide">Open customers</button></form>
 <section id="dashboard" hidden>
 <form class="panel owner-search" id="searchForm"><label for="search">Search customers</label><div><input id="search" placeholder="Username or email" maxlength="100"><button class="primary" type="submit">Search</button></div></form>
 <div class="owner-layout"><section><div id="customers" class="account-list"></div><div class="pagination"><button class="secondary" id="prev">Previous</button><button class="secondary" id="next">Next</button></div></section><section id="detail" hidden class="panel"><h2 id="detailName"></h2><p id="detailEmail" class="muted"></p><p id="detailAddress"></p><h3>Order history</h3><div id="orders" class="account-list"></div></section></div>
