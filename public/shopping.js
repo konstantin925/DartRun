@@ -81,13 +81,22 @@ function shopStatus(r){
   est.unknown?'Materials pending · Delivery '+dollars(est.delivery):'<b>Estimated total</b> '+dollars(est.total)+' before tax, including delivery';
  return '<div class="receipt"><p>'+result+'</p>'+(r.pm==='approved'?'<small>Project manager approved · Demo</small>':r.pm==='declined'?'<small>Project manager declined · Demo</small>':'')+'</div>'
 }
-function managerReview(r){
+function managerReview(r,deadline=r.deliverBy){
  if(!pending(r))return;
- popup('Project manager review',`<p class="muted">Simulation only. No one will be contacted.</p><p><b>${esc(r.site)}</b></p><p>${esc(r.pickup)}</p><div class="receipt">${partList(r)}</div>
+ const expired=deadline&&deadline<=Date.now();
+ const when=deadline?deadlineText(deadline):r.when;
+ popup('Project manager review',`<p class="muted">Simulation only. No one will be contacted.</p><p><b>${esc(r.site)}</b></p><p>${esc(r.pickup)}</p>
+ <p>${esc(when)}</p>${expired?'<p class="pending" role="alert">That delivery time has passed. Choose a new time before approving.</p>':''}
+ <div class="receipt">${partList(r)}</div>
  <small>Only these quantities. No substitutions or extra packs.</small>${price(r)}
- <button class="primary wide" id="approve">Approve &amp; ${paymentInfo(r).label}</button>
+ <button class="primary wide" id="approve">${expired?'Choose a new time':'Approve &amp; '+paymentInfo(r).label}</button>
  <button class="text wide" id="decline">Decline request</button>`);
- $('#approve').onclick=()=>{r.pm='approved';r.payment=paymentRecord(r);advance(r,0);if(r.manual)assignDriver(r)};
+ $('#approve').onclick=()=>{
+  if(!runs.includes(r)||!pending(r)){modal.close();notify('This request has changed. Check My runs.');return}
+  if(deadline&&deadline<=Date.now()){timeDialog(deadline,ms=>managerReview(r,ms));return}
+  if(deadline){r.deliverBy=deadline;r.when=when}
+  r.pm='approved';r.payment=paymentRecord(r);advance(r,0);if(r.manual)assignDriver(r)
+ };
  $('#decline').onclick=()=>{r.pm='declined';advance(r,4)}
 }
 function purchaseSummary(r){

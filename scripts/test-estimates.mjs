@@ -40,6 +40,8 @@ const simulate=()=>{
  globalThis.resetDraft=globalThis.save=globalThis.setMode=()=>{};
  globalThis.go=dest=>{globalThis.screen=dest};
  globalThis.runs=[];globalThis.screen='review';globalThis.type=0;globalThis.filter='all';
+ globalThis.staticPilot=true;review();assert(els["#review"].innerHTML.includes('class="driverOption" hidden'));
+ globalThis.staticPilot=false;
  review();
  assert(els['#review'].innerHTML.includes('Pay $58.86'));
  const submit=()=>els['#send'].onsubmit({preventDefault(){}});

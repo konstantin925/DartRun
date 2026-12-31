@@ -45,9 +45,9 @@ function setTiming(mode='',ms=null,animate=false){
   chosen.classList.add('pickedTime')
  }
 }
-function timeDialog(){
+function timeDialog(selected=deliverBy,onSave){
  const now=Date.now(),today=denverFields(now).day,tomorrow=followingDay(today);
- const start=denverFields(deliverBy>now?deliverBy:Math.ceil((now+3600000)/1800000)*1800000);
+ const start=denverFields(selected>now?selected:Math.ceil((now+3600000)/1800000)*1800000);
  popup('Deliver by',`<form id="deadlineForm" novalidate>
   <small class="zoneNote">Choose the date and time you need it on site. All times are Denver time.</small>
   <div class="dayShortcuts"><button type="button" data-day="${today}">Today</button><button type="button" data-day="${tomorrow}">Tomorrow</button></div>
@@ -73,6 +73,7 @@ function timeDialog(){
   e.preventDefault();
   const result=preview();
   if(result.error){(!date.value||date.value<denverFields(Date.now()).day?date:time).focus();return}
+  if(onSave){onSave(result.ms);return}
   modal.close();setTiming('time',result.ms,true);$('#chooseTime').focus({preventScroll:true})
  };
  preview();modal.scrollTop=0
@@ -83,7 +84,7 @@ function validateTiming(){
  return true
 }
 function connectTiming(){
- $('#chooseTime').onclick=timeDialog;
+ $('#chooseTime').onclick=()=>timeDialog();
  $('#chooseRush').onclick=()=>setTiming('ASAP',null,true);
 }
 function beginCheckout(e){

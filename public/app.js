@@ -27,7 +27,7 @@ function popup(title,content){
 }
 modal.addEventListener('click',ev=>{if(ev.target===modal){const b=modal.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)modal.close()}});
 function help(){popup('How DartRun works',`<ol><li><b>Pick up my order.</b> Already ordered? Have the store hold it for a driver and give us the order number.</li><li><b>Shop for me.</b> Choose any nearby store or name one. Enter the item, size and quantity. We average matching prices per box, pack or piece. A single price is labeled. The receipt determines the materials cost.</li><li><b>Checkout.</b> Review your items and delivery fee, then tap Pay to try the demo. You can also request project manager approval.</li><li><b>Track your run.</b> My runs shows when your order is on the way and when it arrives. Follow the shopping list in My runs. Use Demo dispatch to flag unavailable items. Shopping pauses until the exact item is found. The demo takes one minute after approval, plus any pauses.</li></ol>
-<p class="muted">This is a Denver demo. Driver runs share order details with the assigned driver. Other orders stay in this browser. Optional GPS sharing sends your phone’s latest position to the paired map. No payments, deliveries or messages go out.</p><button class="primary wide" data-act="close">Got it</button>`)}
+<p class="muted">This is a Denver demo. ${staticPilot?'Tracking is simulated. You can see your own location and set a job pin.':'Driver runs share order details with the assigned driver. Other orders stay in this browser. Optional GPS sharing sends your phone’s latest position to the paired map.'} No payments, deliveries or messages go out.</p><button class="primary wide" data-act="close">Got it</button>`)}
 function sizes(){popup('Which load fits?',loads.map((l,i)=>`<button class="sizeOption" data-act="choose" data-type="${i}">${picture(i)}<span><b>${l.name}</b><small>${l.tip}</small></span></button>`).join(''))}
 function toggleStore(){
  const other=get('supplier')==='other';
@@ -155,7 +155,7 @@ function review(){
  ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
  <div class="demoNotice">Original demo · No money will be charged.</div>
  <button type="submit" class="primary wide payButton">${hold?'Request PM approval':'Simulate '+paymentInfo(r).label}</button>
- <details class="driverOption"><summary>Driver options</summary><label class="agree"><input type="checkbox" id="manualDriver"><span>Use the driver app<small>Wait for a driver code instead of automatic demo tracking.</small></span></label></details>
+ <details class="driverOption" ${staticPilot?'hidden':''}><summary>Driver options</summary><label class="agree"><input type="checkbox" id="manualDriver"><span>Use the driver app<small>Wait for a driver code instead of automatic demo tracking.</small></span></label></details>
  </form></div>`;
  if(!hold)attachStripeCheckout(r);
  $('#send').onsubmit=ev=>{
@@ -205,7 +205,7 @@ function updateDemo(){
  const now=Date.now();
  let changed=false;
  for(const r of runs){
-  if(r.gpsHold&&!gpsLink(r.id))resumeRun(r);
+  if(r.gpsHold&&!gpsLink(r.id)){resumeRun(r);changed=true}
   if(!demoActive(r))continue;
   if(isBoard())paintTracking(r,$('#run'+r.id));
   while(r.stage<3 && now-r.demoStart>=demoTimes[r.stage+1]){r.stage++;changed=true}
@@ -256,7 +256,7 @@ function runCard(r,dispatch){
  ${r.shop?'<button class="secondary" data-act="purchase">Order summary</button>':''}
  ${!r.manual&&dispatch&&r.shop&&[2,3].includes(r.stage)?'<button class="text" data-act="receipt">'+(r.spent?'Edit':'Add')+' receipt total</button>':''}
  ${r.stage<2?'<button class="text" data-act="cancel">Cancel run</button>':''}
- ${!dispatch&&!r.manual&&!hold&&r.stage<2?'<button class="secondary" data-act="offerDriver">Use driver app</button>':''}
+ ${!staticPilot&&!dispatch&&!r.manual&&!hold&&r.stage<2?'<button class="secondary" data-act="offerDriver">Use driver app</button>':''}
  ${!r.manual&&!dispatch&&r.shop&&!done&&!hold?'<button class="text" data-act="simulate">Demo dispatch</button>':''}
  ${dispatch?'<button class="text" data-act="view">View in My runs</button>':''}</div></article>`
 }

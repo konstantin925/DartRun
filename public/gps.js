@@ -14,7 +14,9 @@ function setGpsLink(id,value){
 }
 async function gpsApi(act,values={},keepalive=false){
  const res=await fetch('/api/gps',{method:'POST',headers:{'Content-Type':'application/json','X-DartRun':'gps'},body:JSON.stringify({act,...values}),cache:'no-store',keepalive});
- const data=await res.json();
+ const data=await res.json().catch(()=>null);
+ if((res.status===404&&!data?.error)||res.status===405)throw Object.assign(new Error('Phone pairing is only available on the private site.'),{status:res.status});
+ if(!data)throw Error('Invalid GPS response');
  if(!res.ok)throw Object.assign(new Error(data.error),{status:res.status});
  return data
 }
@@ -35,6 +37,65 @@ function gpsClose(){
 }
 window.addEventListener('pagehide',gpsClose);
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='gps')render()});
+// Reject HTTP error images before the browser can paint them as streets.
+async function streetTile({z,x,y},signal){
+ const url='https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/'+z+'/'+y+'/'+x;
+ const result=await fetch(url,{credentials:'omit',signal});
+ if(!result.ok||!/^image\/(png|jpeg|webp)\b/i.test(result.headers.get('Content-Type')||''))throw Error('Map unavailable');
+ return result.blob()
+}
+function streetLayer(map){
+ const notice=$('#tileNotice');
+ const Streets=L.GridLayer.extend({
+  createTile(coords,done){
+   const tile=document.createElement('div');
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),9000);
+   let objectUrl=null,removed=false;
+   const clean=()=>{
+    clearTimeout(timer);
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+    objectUrl=null
+   };
+   tile.dispose=()=>{removed=true;controller.abort();clean()};
+   (async()=>{
+    try{
+     const blob=await streetTile(coords,controller.signal);
+     if(removed)return;
+     const img=new Image();img.alt='';img.draggable=false;
+     img.src=objectUrl=URL.createObjectURL(blob);
+     await img.decode();
+     if(removed)return;
+     if(img.naturalWidth!==256||img.naturalHeight!==256)throw Error('Invalid tile');
+     tile.append(img)
+    }catch{
+     if(removed)return;
+     tile.classList.add('missingMap');
+    }finally{
+     clean();
+     if(!removed)done(null,tile)
+    }
+   })();
+   return tile
+  }
+ });
+ const streets=new Streets({minZoom:3,maxZoom:19,maxNativeZoom:16,updateWhenIdle:true,keepBuffer:1,
+  attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS · The National Map</a>'});
+ function check(){
+  const bounds=map.getContainer().getBoundingClientRect();
+  notice.hidden=![...map.getContainer().querySelectorAll('.missingMap')].some(el=>{
+   const r=el.getBoundingClientRect();
+   return r.right>bounds.left&&r.left<bounds.right&&r.top<bounds.bottom&&r.bottom>bounds.top
+  })
+ }
+ streets.on('tileunload',ev=>ev.tile.dispose());
+ streets.on('load',check);
+ streets.addTo(map);
+ map.on('moveend',check);
+ map.on('unload',()=>map.off('moveend',check));
+ $('#tileRetry').onclick=()=>{notice.hidden=true;streets.redraw()};
+ L.control.scale({metric:false,maxWidth:85}).addTo(map)
+}
 function gpsOpen(run){
  const id=run?.id;
  const driverKey=run?.driverKey;
@@ -48,9 +109,9 @@ function gpsOpen(run){
  <div class="gpsGrid"><div class="gpsSurface"><div id="streetMap" aria-label="Delivery map"></div>
  <button class="centerGPS" id="recenter" type="button">${icon('pin',18)}<span>Recenter</span></button>
  <span id="pinTarget" hidden>+</span>
- <div class="mapWarning" id="tileNotice" hidden>Map tiles unavailable. Check your connection. <button type="button" class="text" id="tileRetry">Retry</button></div>
  </div>
  <section class="panel gpsCard">
+ <div class="mapWarning" id="tileNotice" role="status" hidden>Some streets couldn’t load. GPS and pins still work. <button type="button" class="text" id="tileRetry">Retry map</button></div>
  <div id="gpsState" role="status"></div><p id="gpsMessage"></p>
  <div id="gpsStats" hidden></div>
  <div id="gpsControls"></div>
@@ -58,15 +119,10 @@ function gpsOpen(run){
  <small id="pinNote"></small><button id="pinJob" type="button" class="text">Set job pin</button>
  <button id="cancelPin" type="button" class="text" hidden>Cancel</button></div>
  </section></div>
- <p class="gpsPrivacy">${driverKey?'The assigned driver can start and stop GPS sharing in the driver app.':'Private GPS test · Both devices must have access to this site under the same account. Share only from the delivery phone with permission. Keep this page open and the screen awake.'} Map tiles come from OpenStreetMap.</p>`;
+ <p class="gpsPrivacy">${staticPilot?'Phone pairing is available on the private DartRun site.':driverKey?'The assigned driver can start and stop GPS sharing in the driver app.':'Private GPS test · Both devices must have access to this site under the same account. Share only from the delivery phone with permission. Keep this page open and the screen awake.'} Street images load from USGS for the area in view.</p>`;
  const map=L.map('streetMap',{zoomControl:true,attributionControl:true,scrollWheelZoom:true}).setView(job||[39.7504,-104.9973],15);
  map.attributionControl.setPrefix(false);
- let loaded=0;
- const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'});
- tiles.on('tileload',()=>{loaded++;if(!closed)$('#tileNotice').hidden=true});
- tiles.on('load',()=>{if(!closed&&!loaded)$('#tileNotice').hidden=false});
- tiles.addTo(map);
- $('#tileRetry').onclick=()=>{loaded=0;tiles.redraw()};
+ streetLayer(map);
  const resize=new ResizeObserver(()=>{if(!closed)map.invalidateSize()});resize.observe($('#streetMap'));
  function flag(title,body,active=false){
   $('#gpsState').textContent=title;
@@ -106,7 +162,7 @@ function gpsOpen(run){
  function showJob(){
   if(jobMark)jobMark.remove();
   if(job)jobMark=L.marker(job,{title:'Job site',icon:L.divIcon({className:'jobMarker',html:icon('pin',22),iconSize:[34,34],iconAnchor:[17,32]})}).addTo(map);
-  $('#pinNote').textContent=job?'Pin on this map only':'No pin set';
+  $('#pinNote').textContent=job?job.map(n=>n.toFixed(5)).join(', ')+' · This map only':'No pin set';
   $('#pinJob').textContent=job?'Move job pin':'Set job pin';freshStats()
  }
  showJob();
@@ -128,8 +184,15 @@ function gpsOpen(run){
   removePoint()
  }
  const controls=$('#gpsControls');
- function idle(message='Connect a delivery phone to see its position here.'){
-  mode='idle';flag('No phone connected',message);
+ function idle(message){
+  mode='idle';
+  if(staticPilot){
+   flag('My location',message||'See your position and the distance to your job pin.');
+   controls.innerHTML='<button class="primary wide" id="localGps">Show my location</button>';
+   $('#localGps').onclick=()=>beginWatch(false);
+   return
+  }
+  flag('No phone connected',message||'Connect a delivery phone to see its position here.');
   controls.innerHTML=`<button class="primary wide" id="connectGps">Track a phone</button>
    <button class="secondary wide" id="joinGps">Share this phone’s GPS</button>
    <button class="text wide" id="localGps">Show my location only</button>`;
@@ -181,7 +244,7 @@ function gpsOpen(run){
  function stop(message){release();idle(message)}
  function beginWatch(share){
   if(!navigator.geolocation||!window.isSecureContext||document.permissionsPolicy?.allowsFeature('geolocation')===false||document.featurePolicy?.allowsFeature('geolocation')===false){
-   stop('GPS is blocked here. Open the private site directly in a browser with location enabled.');return
+   stop('GPS is blocked here. Open DartRun directly in a browser with location enabled.');return
   }
   const session=++generation;lastSent=0;lastTry=0;
   mode=share?'sender':'local';
@@ -192,7 +255,7 @@ function gpsOpen(run){
    if(closed||session!==generation||!['sender','local'].includes(mode)||pos.timestamp<Date.now()-30000)return;
    const c=pos.coords;
    drawFix({lat:c.latitude,lng:c.longitude,accuracy:c.accuracy,at:pos.timestamp});
-   if(mode==='local')flag('Your location','Visible only on this device.',true);
+   if(mode==='local')flag('Your location','Your position is not shared with another phone.',true);
    else transmit()
   };
   const fail=e=>{

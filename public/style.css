@@ -12,11 +12,14 @@ a,button{justify-content:center}
 svg,i{display:inline-flex;flex:none}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #1586d0;outline-offset:3px}header :focus-visible{outline-color:var(--cyan)}[tabindex="-1"]{outline:none}
 .wrap{width:min(1160px,89%);margin-inline:auto}
 header{background:var(--navy);color:white;border-bottom:1px solid #ffffff29}
-.head,nav{display:flex;align-items:center}.head{justify-content:space-between;height:83px}.brand{width:119px}.brand img{width:100%;height:auto;display:block}
-nav{align-self:stretch;gap:clamp(18px,2.65vw,40px);margin-left:4%}nav a{height:100%;color:#e4e9f6;position:relative;font-size:.96rem}
+/* Reserve room for both ends. A longer menu can wrap between whole links. */
+.head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:16px;align-items:center;min-height:83px}
+.brand{width:119px}.brand img{width:100%;height:auto;display:block}
+nav{display:flex;flex-wrap:wrap;align-items:stretch;align-self:stretch;justify-content:space-evenly;gap:0 16px}
+nav a{min-height:44px;gap:6px;white-space:nowrap;color:#e4e9f6;position:relative;font-size:.96rem}
 nav a[aria-current],nav a:hover,.tools button:hover{color:var(--cyan)}
 nav a[aria-current]:after{content:'';background:var(--cyan);position:absolute;inset:auto 0 0;height:3px}
-.tools{gap:21px;font-size:.94rem}.location{border-right:1px solid #38436b;padding-right:21px}.location i{color:var(--cyan)}
+.tools{gap:14px;font-size:.94rem;white-space:nowrap}.location{border-right:1px solid #38436b;padding-right:14px}.location i{color:var(--cyan)}
 .tools button{min-height:44px}#count{font-size:.75rem;border-radius:20px;background:var(--cyan);color:var(--ink);padding:1px 6px}
 .hero{position:relative;isolation:isolate;overflow:hidden;background:#000939;color:white}
 .hero:before,.hero:after{content:'';position:absolute;inset:0;z-index:-1}
@@ -96,12 +99,11 @@ dialog p{margin-top:16px}dialog ol{padding-left:22px;margin-bottom:0}dialog li{m
 .stats strong{display:block;font-size:1.16rem}.run .grip{margin-top:10px}
 @media(max-width:1050px){
 .wrap{width:92%}.hero:before{left:14%}.heroCopy{min-height:280px}.hero h1{font-size:5.5vw}.choices{gap:14px}.choice{padding:16px}.choice .name{font-size:1.21rem}.desc{font-size:.91rem}.select{min-width:88px;padding:0 12px}.heading h2{font-size:1.84rem}
-.head{height:76px}.brand{width:108px}.tools{gap:13px}.location{padding-right:13px}nav{margin-left:0}
+.head{min-height:76px;column-gap:10px}.brand{width:108px}.tools{gap:13px}
 }
 @media(max-width:850px){.location{display:none}.columns{grid-template-columns:minmax(0,1.35fr) minmax(275px,1fr);gap:16px}.panel{padding:18px}.choiceBottom{gap:4px}.hero p{max-width:37vw}.desktop{display:none}.heroCopy{min-height:245px}.hero:before{left:17%}.choice .name{font-size:1.17rem}.timing{gap:6px}.summary h2{font-size:1.14rem}}
 @media(max-width:735px){
-.wrap{width:92%}.head{height:auto;flex-wrap:wrap;padding-top:4px}.brand{width:94px}.tools,.tools button{font-size:.88rem}.location{display:flex}.location svg{width:17px}
-nav{order:3;flex-basis:100%;height:49px;justify-content:space-between;gap:0}nav a{font-size:.88rem;gap:6px}nav i svg{width:18px}
+.wrap{width:92%}
 .heroCopy{min-height:195px;padding-block:20px}.hero:before{left:15%;background-position:58% center}.hero:after{background:linear-gradient(90deg,#010935 16%,#010935bb 36%,#00133d20 58%,transparent 68%)}
 .hero h1{font-size:clamp(1.85rem,5.5vw,2.7rem)}.hero p{font-size:.88rem;line-height:1.35;margin-top:10px;max-width:40vw}.overline{font-size:.7rem;margin-bottom:10px}.stripes{height:11px;width:4px;box-shadow:6px 0 var(--cyan),12px 0 var(--cyan);margin-right:10px}
 .choices,.columns{display:flex;flex-direction:column;gap:12px}.columns>*{width:100%}
@@ -231,13 +233,15 @@ dialog .primary{min-height:50px}.row.total{flex-wrap:wrap}.run .stats{gap:14px 2
 .hoursNote{display:flex;align-items:flex-start;gap:8px;font-size:.91rem;color:var(--muted);margin-top:14px}
 .hoursNote i,.hoursNote b{color:var(--teal)}
 .hoursNote svg{width:18px;height:18px;margin-top:2px}
-@media(max-width:1080px){.location{display:none}.tools .hours{margin-right:6px}}
+@media(max-width:1240px){.head .location{display:none}}
 @media(max-width:850px){.tools .hours{font-size:.78rem;gap:8px;margin-right:0}.hoursMark{padding:4px 9px;gap:4px}.hoursMark b{font-size:1.48rem}}
-@media(max-width:735px){
- .head{display:grid;grid-template-columns:auto 1fr auto}
+@media(max-width:760px){
+ .head{column-gap:4px;padding-top:4px}
+ .brand{width:94px}
  .head .tools{display:contents}
+ .tools button{font-size:.88rem}
  .tools .hours{justify-self:center;font-size:.78rem}
- .head nav{grid-column:1/-1;grid-row:2}
+ .head nav{grid-column:1/-1;grid-row:2;gap:0 8px;justify-content:space-between}
 }
 @media(max-width:380px){
  .tools .hours{font-size:.72rem;gap:7px}
@@ -245,8 +249,9 @@ dialog .primary{min-height:50px}.row.total{flex-wrap:wrap}.run .stats{gap:14px 2
  .hoursMark b{font-size:1.36rem}
  .hoursMark svg{width:15px;height:15px}
  .brand{width:82px}
+ #count{font-size:.69rem;padding-inline:4px}
 }
-@media(max-width:345px){
+@media(max-width:380px), (min-width:761px) and (max-width:810px){
  .tools [data-act="help"]{width:44px}
  .tools [data-act="help"] span{display:none}
  .tools [data-act="help"] svg{width:21px;height:21px}

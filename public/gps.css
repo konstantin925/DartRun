@@ -16,8 +16,12 @@
 #gpsState{font-weight:700;font-size:1.28rem;letter-spacing:-.025em}
 #gpsState.receiving{color:#056453}
 #gpsState.receiving:before{content:'';margin:0 9px 2px 1px;display:inline-block;width:10px;height:10px;border-radius:50%;background:#0aaa85;box-shadow:0 0 0 4px #d8fff3}
-.centerGPS,.mapWarning{position:absolute;right:12px;top:12px;background:white;box-shadow:0 2px 8px #14304829;border-radius:9px;padding:12px 14px;font-size:.9rem}
-.mapWarning{top:auto;bottom:28px;left:12px;right:12px}
+.centerGPS{position:absolute;right:12px;top:12px;background:white;box-shadow:0 2px 8px #14304829;border-radius:9px;padding:12px 14px;font-size:.9rem}
+.mapWarning{background:#fff5db;color:#543716;padding:10px 13px;border-radius:9px;line-height:1.42;margin-bottom:14px;font-size:.92rem}
+#streetMap .leaflet-tile img{display:block;width:100%;height:100%}
+#streetMap{background-color:#e9f1f5;background-image:linear-gradient(#b6cfde66 1px,transparent 1px),linear-gradient(90deg,#b6cfde66 1px,transparent 1px);background-size:32px 32px}
+#streetMap .leaflet-control-scale-line{font:600 11px/1.2 sans-serif}
+.gpsCard{min-width:0;overflow-wrap:anywhere}
 .mapWarning .text{display:inline;min-height:24px}
 .codeBox,#gpsStats{margin-top:16px;border-radius:11px;background:var(--light);padding:15px}
 .codeBox strong{display:block;font:700 1.8rem/1.35 monospace;letter-spacing:.08em;margin:5px 0}
@@ -40,3 +44,14 @@ nav a.driverNav{color:var(--cyan)}
 @media(min-width:761px) and (max-width:1080px){.head nav{gap:14px;margin:0}.head nav a{font-size:.86rem}.head nav a i,.head .location{display:none}}
 @media(max-width:760px){.head nav{flex-basis:100%;order:3;min-height:48px}.head{height:auto;flex-wrap:wrap}.head nav a{height:48px;flex:1;gap:4px;white-space:nowrap}.head nav a:first-child{flex:1.3}.head nav a i{display:none}}
 @media(max-width:415px){.head nav a{font-size:.78rem}.head nav a:last-child{flex:.72}.head nav a:first-child{flex:1.29}}
+/* Reserve a full touch row for all five actions on phones. */
+@media(max-width:760px){
+ .head nav:has(#stripeTests){gap:0 4px}
+ .head nav:has(#stripeTests) a{flex:1 0 auto}
+}
+@media(max-width:355px){
+ .head nav:has(#stripeTests){gap:0 3px}
+ .head nav:has(#stripeTests) a{font-size:.74rem;gap:2px}
+ .head nav #count{padding:1px 3px;font-size:.66rem}
+}
+@media(min-width:761px) and (max-width:850px){.head nav:has(#stripeTests){gap:0 10px}}

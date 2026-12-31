@@ -11,8 +11,12 @@ function remember(value){
 function notice(msg=''){el('driverError').textContent=msg;el('driverError').hidden=!msg}
 async function send(act,extra={},keepalive=false){
  const response=await fetch('/api/driver',{method:'POST',headers:{'Content-Type':'application/json','X-DartRun':'driver'},body:JSON.stringify({act,key,...extra}),cache:'no-store',keepalive});
- if(response.status===404||response.status===405)throw Object.assign(new Error('Driver pairing needs the connected server. You can still try a sample run.'),{status:response.status});
- const d=await response.json();
+ const d=await response.json().catch(()=>null);
+ // A private server also returns 404 for a used or expired code.
+ if(response.status===405||(response.status===404&&typeof d?.error!=='string')||(response.ok&&!d)){
+  throw Object.assign(new Error('Driver pairing needs the connected server. You can still try a sample run.'),{status:response.status,unavailable:true})
+ }
+ if(!d)throw new Error('Invalid server response');
  if(!response.ok)throw Object.assign(new Error(d.error),{status:response.status});
  return d
 }
@@ -23,7 +27,8 @@ function title(text){
 function login(){
  job=null;revision=-1;el('signal').hidden=true;
  title(`<section class="driverIntro"><div class="overline"><b class="stripes"></b>Driver check-in</div><h1 tabindex="-1">Ready for<br>your run?</h1></section>
- <form class="panel driverLogin" id="joinRun">
+ ${staticPilot?'<p class="panel">Practice a delivery here. Live run codes work on the private DartRun site.</p>':''}
+ <form class="panel driverLogin" id="joinRun" ${staticPilot?'hidden':''}>
  <label for="runCode">Run code</label>
  <input id="runCode" placeholder="ABCD 2345" maxlength="10" required autocomplete="off" autocapitalize="characters" spellcheck="false">
  <p class="muted">Enter the one-time code from the foreman to accept this run.</p>
@@ -147,7 +152,8 @@ async function update(act,extra={}){
    else main.querySelector('[data-line="'+extra.index+'"]')?.focus({preventScroll:true})
   }
  }catch(e){
-  if(e.status===410){stopGps();remember('');login()}
+  if(token!==key)return;
+  if(e.status===410||(e.unavailable&&!job)){stopGps();remember('');login()}
   notice(e.status?e.message:'Connection lost. Check your signal. Changes need a connection.')
  }finally{if(polling)reading=false;else busy=false}
 }
