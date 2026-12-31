@@ -8,6 +8,7 @@ rm -rf "$dist_root"
 mkdir -p "$dist_root/server" "$dist_root/.openai"
 cd "$project_root"
 node scripts/embed.mjs
-cp "$project_root/.openai/hosting.json" "$dist_root/.openai/hosting.json"
-
+if [ -f "$project_root/.openai/hosting.json" ]; then
+  cp "$project_root/.openai/hosting.json" "$dist_root/.openai/hosting.json"
+fi
 echo "Built $dist_root"
