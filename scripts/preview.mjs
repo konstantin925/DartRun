@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
+import {handlePayments} from '../server/payments.js';
 import api from '../worker/index.js';
 import {memoryDB} from './local-db.mjs';
 const env={DB:memoryDB()};
@@ -8,6 +9,11 @@ const args=process.argv,port=Number(process.env.PORT||(args.includes('--port')&&
 createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost');
  if(u.pathname==='/driver')u.pathname='/driver.html';
+ if(u.pathname==='/api/payments'){
+  const parts=[];for await(const chunk of req)parts.push(chunk);
+  const r=await handlePayments(new Request('http://localhost:'+port+u.pathname,{method:req.method,headers:req.headers,...(req.method==='POST'?{body:Buffer.concat(parts)}:{})}));
+  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());return
+ }
  if(['/api/gps','/api/driver'].includes(u.pathname)){
   const parts=[];for await(const chunk of req)parts.push(chunk);
   const r=await api.fetch(new Request(u,{method:'POST',headers:{...req.headers,'oai-authenticated-user-id':'local-test'},body:Buffer.concat(parts)}),env);

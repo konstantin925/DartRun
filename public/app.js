@@ -152,10 +152,12 @@ function review(){
  $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 3 of 3 <span class="meter three"><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
  <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2>${price(r)}
  ${hold?'<div class="pending">Your project manager reviews and pays in My runs.</div>':''}
- <div class="demoNotice">Demo only · No money will be charged.</div>
- <button type="submit" class="primary wide payButton">${hold?'Request PM approval':paymentInfo(r).label}</button>
+ ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
+ <div class="demoNotice">Original demo · No money will be charged.</div>
+ <button type="submit" class="primary wide payButton">${hold?'Request PM approval':'Simulate '+paymentInfo(r).label}</button>
  <details class="driverOption"><summary>Driver options</summary><label class="agree"><input type="checkbox" id="manualDriver"><span>Use the driver app<small>Wait for a driver code instead of automatic demo tracking.</small></span></label></details>
  </form></div>`;
+ if(!hold)attachStripeCheckout(r);
  $('#send').onsubmit=ev=>{
   ev.preventDefault();if(screen!=='review')return;
   if(r.deliverBy&&r.deliverBy<=Date.now()){go('details',true);validateTiming();return}
@@ -316,3 +318,5 @@ document.addEventListener('click',ev=>{
  }
 });
 setParts();setMode(mode);render();updateDemo();setInterval(updateDemo,1000);
+
+$('#stripeTests').onclick=e=>{e.preventDefault();showStripeTests()};stripeReturn();

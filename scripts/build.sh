@@ -11,4 +11,5 @@ node scripts/embed.mjs
 if [ -f "$project_root/.openai/hosting.json" ]; then
   cp "$project_root/.openai/hosting.json" "$dist_root/.openai/hosting.json"
 fi
+
 echo "Built $dist_root"

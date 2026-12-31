@@ -1,0 +1,66 @@
+'use strict';
+// Stripe-hosted test checkout; card details never touch DartRun.
+const stripeStorage='dartrun-stripe-tests-v1';
+function paymentTests(){try{return JSON.parse(localStorage.getItem(stripeStorage)||'[]').filter(x=>x&&typeof x.token==='string')}catch{return []}}
+function savePaymentTests(items){localStorage.setItem(stripeStorage,JSON.stringify(items.slice(0,30)))}
+function newPaymentToken(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')}
+async function stripeCall(body){
+ const r=await fetch('/api/payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ const j=await r.json().catch(()=>({error:'Stripe test service is not available on this deployment.'}));
+ if(!r.ok)throw Error(j.error||'Unable to reach test checkout.');return j
+}
+function stripeOrder(r){return {type:r.type,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[]}}
+async function startStripe(kind,order,confirmedTotal,button){
+ button.disabled=true;
+ const key=kind==='pro'?'pro':JSON.stringify(order);
+ try{
+  const records=paymentTests();
+  // Reuse the token on retries, including a network failure after Stripe created the session.
+  let record=records.find(x=>x.key===key&&['creating','open'].includes(x.state));
+  if(!record){record={kind,key,token:newPaymentToken(),state:'creating',at:Date.now()};records.unshift(record);savePaymentTests(records)}
+  const s=await stripeCall({act:'create',kind,order,confirmedTotal,token:record.token});
+  Object.assign(record,{id:s.id,state:'open'});savePaymentTests(records);
+  location.assign(s.url)
+ }catch(e){notify(e.message);button.disabled=false}
+}
+async function attachStripeCheckout(r){
+ const section=$('#stripeCheckout');if(!section)return;
+ try{
+  const o=stripeOrder(r),q=await stripeCall({act:'quote',order:o});
+  if(!section.isConnected)return;
+  section.innerHTML='<div class="rule"><b>Stripe test checkout</b><p>No real money or deliveries. '+(q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
+  section.querySelector('button').onclick=e=>startStripe('order',o,q.total,e.currentTarget)
+ }catch(e){if(section.isConnected)section.textContent=e.message+' Demo checkout is still available.'}
+}
+async function refreshStripe(record){
+ if(!record.id)return;
+ const status=await stripeCall({act:'status',id:record.id,token:record.token});
+ const items=paymentTests(),entry=items.find(x=>x.token===record.token);
+ if(entry){entry.state=status.status;entry.result=status;savePaymentTests(items)}
+ return status
+}
+function stripeDescription(r){
+ const s=r.result;
+ if(!s)return 'Checkout not yet verified';
+ if(s.kind==='pro')return 'Subscription status: '+s.status+' · $49.99/month (test)';
+ if(s.status==='requires_capture')return 'Authorized '+dollars(s.authorized)+' · waiting for capture';
+ if(s.status==='succeeded')return 'Captured '+dollars(s.captured)+' (test)';
+ return 'Payment status: '+s.status
+}
+function showStripeTests(){
+ const records=paymentTests();
+ popup('Stripe test payments', '<p class="muted">Stripe test activity only. No actual deliveries are dispatched and no Pro benefits are activated. Use the Stripe test dashboard to verify receipts, capture or cancel authorizations.</p>'+
+ records.filter(r=>r.id).map((r,i)=>'<div class="rule"><b>'+ (r.kind==='pro'?'DartRun Pro':'Delivery authorization')+'</b><p>'+esc(stripeDescription(r))+'</p><button class="text" type="button" data-stripe-refresh="'+i+'">Refresh status</button></div>').join('')+
+ '<button type="button" class="primary wide" id="stripePro">Try Pro · $49.99/month</button>');
+ $('#stripePro').onclick=e=>startStripe('pro',null,null,e.currentTarget);
+ all('[data-stripe-refresh]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await refreshStripe(records.filter(r=>r.id)[Number(b.dataset.stripeRefresh)]);showStripeTests()}catch(e){notify(e.message);b.disabled=false}})
+}
+async function stripeReturn(){
+ const params=new URLSearchParams(location.search),id=params.get('stripe_session');
+ if(!id&&!params.has('stripe_cancel'))return;
+ history.replaceState(null,'',location.pathname+location.hash);
+ if(params.has('stripe_cancel')){notify('Stripe checkout canceled. No payment confirmed.');showStripeTests();return}
+ const record=paymentTests().find(x=>x.id===id);
+ if(!record){notify('Checkout reference not found in this browser. Verify in Stripe.');return}
+ try{await refreshStripe(record);showStripeTests()}catch(e){notify(e.message);showStripeTests()}
+}
