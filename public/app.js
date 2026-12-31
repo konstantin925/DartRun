@@ -16,7 +16,12 @@ function save(msg){
 function updateCount(){let n=runs.filter(r=>r.stage<3).length;$('#count').textContent=n;$('#count').hidden=!n}
 window.addEventListener('storage',ev=>{if(ev.key===storage){runs=read();updateCount();if(isBoard())showBoard()}});
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, from &#36;${l.base}">${picture(i)}<span class="choiceText"><span class="name">${i===2?'Bucket<br>of Darts':l.name}</span><span class="motion-price"><strong>&#36;${l.base}</strong><span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
+const tierCardCopy=[
+ {type:'Single or small items',examples:'Connectors, screws, fittings, switches'},
+ {type:'Multiple items',examples:'Several boxes, light fixtures, supply orders'},
+ {type:'Bulky or oversized items',examples:'Large cartons, equipment, conduit bundles'}
+];
+$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, from &#36;${l.base}">${picture(i)}<span class="choiceText"><span class="name">${l.name}</span><span class="tier-kind">${tierCardCopy[i].type}</span><span class="tier-examples">${tierCardCopy[i].examples}</span></span><span class="tier-price-row"><span class="tier-price"><small>From</small><strong>&#36;${l.base}</strong></span><span class="tier-select">Select <span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
 function popup(title,content){
  modal.innerHTML=`<div class="between"><h2 id="dlgTitle">${title}</h2><button class="square" data-act="close" aria-label="Close">${icon('x')}</button></div>${content}`;
  if(!modal.open)modal.showModal()
@@ -316,3 +321,4 @@ document.addEventListener('click',ev=>{
 setParts();setMode(mode);render();updateDemo();setInterval(updateDemo,1000);
 
 $('#stripeTests').onclick=e=>{e.preventDefault();showStripeTests()};stripeReturn();
+
