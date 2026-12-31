@@ -1,0 +1,46 @@
+'use strict';
+const byId=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dollars=n=>'$'+(n/100).toFixed(2);
+let password='',busy=false,loggedIn=false,session=0;
+const message=(text='')=>{byId('message').textContent=text;byId('message').hidden=!text};
+async function api(act,extra={}){
+ const r=await fetch('/api/dispatch',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+password},body:JSON.stringify({act,...extra})});
+ const j=await r.json().catch(()=>({error:'Driver inbox is not available on this deployment.'}));
+ if(!r.ok)throw Object.assign(new Error(j.error||'Driver inbox unavailable.'),{status:r.status});
+ return j;
+}
+function showOrders(orders){
+ const field=(label,value)=>value?'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>':'';
+ const state=v=>({pending:'Not sent',sending:'Sending / unconfirmed',queued:'Queued by provider',failed:'Failed / unconfirmed'})[v]||'Unknown';
+ byId('orders').innerHTML=orders.length?orders.map(o=>{
+  const d=o.details||{},status=o.payment_state==='authorized'?(o.accepted_at?'Accepted':'New order'):o.payment_state==='captured'?'Captured (test)':'Canceled';
+  return '<article class="panel inbox-order"><div class="order-top"><div><h3>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</h3><p class="muted">'+esc(new Date(o.created_at).toLocaleString())+'</p></div><span class="order-status">'+status+'</span></div>'+
+  '<b>'+ (d.shop?'Shop for materials':'Pick up prepaid order')+'</b><dl class="order-fields">'+field('Pickup',d.pickup)+field('Order number',d.ticket)+field('Job site',d.site)+field('Delivery time',d.when)+field('Notes',d.notes)+field('Items',d.items)+'</dl>'+
+  (d.parts?.length?'<ul class="order-items">'+d.parts.map(p=>'<li>'+esc(p.qty)+' × '+esc(p.name)+'<small> · SKU '+esc(p.sku)+'</small></li>').join('')+'</ul>':'')+
+  '<div class="row"><span>Authorized maximum (test)</span><strong>'+dollars(o.service+o.material_limit)+'</strong></div>'+
+  (o.payment_state==='authorized'&&!o.accepted_at?'<button class="primary wide" data-accept="'+esc(o.id)+'">Accept test order</button>':'')+
+  '<p class="order-notifications">Email: '+state(o.email_state)+' · SMS: '+state(o.sms_state)+'</p></article>'
+ }).join(''):'<p class="panel">No authorized test orders yet. Complete a Stripe test checkout and refresh.</p>';
+ document.querySelectorAll('[data-accept]').forEach(button=>button.onclick=async()=>{
+  if(busy)return;busy=true;button.disabled=true;message();
+  try{await api('accept',{id:button.dataset.accept});message('Test order accepted. No real delivery is authorized.')}
+  catch(e){message(e.message)}
+  finally{busy=false;await refresh(false)}
+ });
+}
+function signOut(){
+ session++;password='';loggedIn=false;byId('signin').hidden=false;byId('inbox').hidden=true;byId('logout').hidden=true;byId('orders').replaceChildren();byId('password').value='';message();
+}
+async function refresh(clear=true){
+ if(busy||!password)return;
+ busy=true;const generation=session;byId('refresh').disabled=true;if(clear)message();
+ try{
+  const result=await api('list');if(generation!==session)return;loggedIn=true;byId('signin').hidden=true;byId('inbox').hidden=false;byId('logout').hidden=false;showOrders(result.orders);
+ }catch(e){if(generation!==session)return;if(e.status===403)signOut();message(e.message)}
+ finally{busy=false;byId('refresh').disabled=false}
+}
+byId('signin').onsubmit=async e=>{e.preventDefault();if(busy)return;password=byId('password').value;await refresh();if(loggedIn)byId('password').value=''};
+byId('logout').onclick=signOut;
+byId('refresh').onclick=()=>refresh();
+setInterval(()=>{if(loggedIn&&!document.hidden)refresh(false)},15000);

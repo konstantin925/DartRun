@@ -1,0 +1,13 @@
+.inbox-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.inbox-heading h1{font-size:clamp(28px,6vw,38px);line-height:1.2}
+#signin,#message{margin-bottom:15px}
+#orders{display:grid;gap:12px}
+.inbox-order{display:grid;gap:12px;overflow-wrap:anywhere}
+.inbox-order .order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.inbox-order .order-status{font-size:.8rem;padding:5px 9px;border-radius:6px;background:var(--light);color:var(--teal);font-weight:700;text-align:right;flex:none}
+.inbox-order .order-fields{display:grid;gap:8px;margin:0}
+.inbox-order dt{font-size:.8rem;color:var(--muted);font-weight:700}
+.inbox-order dd{margin:0;white-space:pre-wrap}
+.inbox-order .order-items{margin:0;padding-left:20px}
+.inbox-order .order-notifications{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+#message{overflow-wrap:anywhere}

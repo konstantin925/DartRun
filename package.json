@@ -7,6 +7,7 @@
     "validate": "node scripts/validate-artifact.mjs",
     "dev": "node scripts/preview.mjs",
     "build:vercel": "node scripts/validate-vercel.mjs",
-    "test:payments": "node scripts/test-payments.mjs"
+    "test:payments": "node scripts/test-payments.mjs",
+    "test:dispatch": "node scripts/test-dispatch.mjs"
   }
 }

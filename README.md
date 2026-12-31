@@ -116,3 +116,39 @@ record. Stripe's own objects are the test source of truth.
 Verification: npm run build:vercel; npm run test:payments; npm run build;
 npm run validate; node scripts/test-{estimates,market,time,driver,gps}.mjs
 (run each individually). The Stripe tests mock Stripe HTTP responses.
+
+
+## Driver dispatch: Vercel test pilot
+
+The driver's private inbox is `/dispatch.html`. Stripe-authorized test deliveries appear there even if the customer closes the browser. The existing sample driver and Pro subscription remain separate. There is no real dispatch, automatic capture, or new GPS integration in this pilot.
+
+The feature is **off by default**. Keep it off while configuring the services:
+
+1. Create a dedicated Supabase project, open its SQL Editor, and run `supabase/dispatch.sql`. The table has RLS enabled and no public read/write access.
+2. In the DartRun Vercel project's Settings → Environment Variables, enter the following values privately. Do not place them in GitHub or client JavaScript. Use the same environment (Production or a dedicated preview) for all configuration.
+
+| Variable | Value |
+|---|---|
+| `SUPABASE_URL` | Dedicated project HTTPS API URL |
+| `SUPABASE_SECRET_KEY` | Supabase backend secret key; legacy service role key supported through `SUPABASE_SERVICE_ROLE_KEY` |
+| `DARTRUN_SITE_URL` | Exact deployed HTTPS origin with no path |
+| `DARTRUN_DRIVER_PASSWORD` | Unique random password of at least 20 characters; enter it privately on the driver's iPhone |
+| `STRIPE_SECRET_KEY` | Existing Stripe sandbox secret (never live) |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret from the Stripe test event destination |
+| `RESEND_API_KEY` | Resend server-side sending key (if email enabled) |
+| `DARTRUN_FROM_EMAIL` | Allowed sender; for personal testing, see Resend's test-sender restrictions |
+| `DARTRUN_DRIVER_EMAIL` | Owner's confirmed email |
+| `TWILIO_ACCOUNT_SID` | Twilio account SID (if SMS enabled) |
+| `TWILIO_AUTH_TOKEN` | Twilio account auth token |
+| `TWILIO_FROM_NUMBER` | Approved SMS-capable sender in international format |
+| `DARTRUN_DRIVER_PHONE` | Owner's verified phone in international format |
+| `DARTRUN_DISPATCH` | Set to `1` only after all required settings are ready |
+
+At least one notification provider must be configured. Start with email or enable both. Twilio trial and US sender registration restrictions may prevent custom SMS until an eligible sender/account is configured. Test authorization uses no money, but sending actual SMS/email can incur provider fees.
+
+3. In the Stripe **test** dashboard, add an HTTPS webhook event destination at `https://YOUR-DEPLOYMENT/api/stripe-webhook`. Subscribe to snapshot events `payment_intent.amount_capturable_updated`, `payment_intent.canceled` and `payment_intent.succeeded`. Copy the test destination's signing secret into Vercel, never into code.
+4. Set `DARTRUN_DISPATCH=1` and redeploy. On an iPhone open the inbox and enter the private driver password. Complete a new Stripe test order with test card 4242 4242 4242 4242, future expiry and any three-digit CVC. Check the inbox and receipt of the configured email/SMS. Existing orders created before configuration will not send alerts.
+
+Only a verified sandbox PaymentIntent with a complete manual-capture authorization becomes a dispatch. Real Stripe keys and live events are rejected. Pro subscriptions and unpaid demo orders do not trigger alerts. Provider states indicate submission/queueing, not delivery; check your provider dashboard for delivery results. Failed or uncertain messages are not blindly retried to avoid duplicate SMS; the order remains in the inbox. If an alert is unconfirmed, check provider logs and the inbox. Order details (pickup, job site, notes) remain behind the driver password; the email contains a material summary and link. Keep the password private and use only dummy order details during the pilot.
+
+`npm run test:dispatch` exercises the server logic with mocked Stripe, Supabase, Resend and Twilio services. Actual provider connectivity requires credentials and an end-to-end test. The existing demo driver GPS and sample order flow are not linked to this test inbox yet.

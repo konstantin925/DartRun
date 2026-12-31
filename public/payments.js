@@ -9,11 +9,11 @@ async function stripeCall(body){
  const j=await r.json().catch(()=>({error:'Stripe test service is not available on this deployment.'}));
  if(!r.ok)throw Error(j.error||'Unable to reach test checkout.');return j
 }
-function stripeOrder(r){return {type:r.type,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[]}}
+function stripeOrder(r){return {type:r.type,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{pickup:r.pickup,site:r.site,notes:r.notes,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
 async function startStripe(kind,order,confirmedTotal,button){
  button.disabled=true;
- const key=kind==='pro'?'pro':JSON.stringify(order);
  try{
+  const key=kind==='pro'?'pro':Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(order)))),x=>x.toString(16).padStart(2,'0')).join('');
   const records=paymentTests();
   // Reuse the token on retries, including a network failure after Stripe created the session.
   let record=records.find(x=>x.key===key&&['creating','open'].includes(x.state));
@@ -26,9 +26,9 @@ async function startStripe(kind,order,confirmedTotal,button){
 async function attachStripeCheckout(r){
  const section=$('#stripeCheckout');if(!section)return;
  try{
-  const o=stripeOrder(r),q=await stripeCall({act:'quote',order:o});
+  const o=stripeOrder(r),q=await stripeCall({act:'quote',order:{type:o.type,shop:o.shop,asap:o.asap,parts:o.parts}});
   if(!section.isConnected)return;
-  section.innerHTML='<div class="rule"><b>Stripe test checkout</b><p>No real money or deliveries. '+(q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
+  section.innerHTML='<div class="rule"><b>Stripe test checkout</b><p>No real money or deliveries. If driver alerts are enabled, this authorization creates a test dispatch. '+(q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
   section.querySelector('button').onclick=e=>startStripe('order',o,q.total,e.currentTarget)
  }catch(e){if(section.isConnected)section.textContent=e.message+' Demo checkout is still available.'}
 }
@@ -49,7 +49,7 @@ function stripeDescription(r){
 }
 function showStripeTests(){
  const records=paymentTests();
- popup('Stripe test payments', '<p class="muted">Stripe test activity only. No actual deliveries are dispatched and no Pro benefits are activated. Use the Stripe test dashboard to verify receipts, capture or cancel authorizations.</p>'+
+ popup('Stripe test payments', '<p class="muted">Stripe test activity only. Test orders may notify the driver when dispatch is configured. No real deliveries or Pro benefits are activated. Use the Stripe test dashboard to verify receipts, capture or cancel authorizations.</p>'+
  records.filter(r=>r.id).map((r,i)=>'<div class="rule"><b>'+ (r.kind==='pro'?'DartRun Pro':'Delivery authorization')+'</b><p>'+esc(stripeDescription(r))+'</p><button class="text" type="button" data-stripe-refresh="'+i+'">Refresh status</button></div>').join('')+
  '<button type="button" class="primary wide" id="stripePro">Try Pro · $49.99/month</button>');
  $('#stripePro').onclick=e=>startStripe('pro',null,null,e.currentTarget);
@@ -64,3 +64,4 @@ async function stripeReturn(){
  if(!record){notify('Checkout reference not found in this browser. Verify in Stripe.');return}
  try{await refreshStripe(record);showStripeTests()}catch(e){notify(e.message);showStripeTests()}
 }
+
