@@ -69,6 +69,14 @@ await account({act:'history'},403,{...a,origin:'https://evil.example'});
 await account({act:'save-address',address:'My site',id:B},200,a);assert.equal(customers[0].saved_address,'My site');assert.equal(customers[1].saved_address,'');
 const refreshed=await account({act:'identity'},200,{cookie:cook('expired.token',refreshA)});assert.equal(refreshed.d.customer.id,A);assert.equal(refreshed.r.headers.getSetCookie().length,2);
 await account({act:'owner-list'},403,a);await account({act:'owner-list'},403,{authorization:'Bearer '+env.DARTRUN_DRIVER_PASSWORD});
+// Owner password length follows the UI; still reject short, missing, shared, and wrong credentials.
+const shortOwner='short-owner-key',validOwner='unique-test-key-123';
+await account({act:'owner-list'},403,{authorization:'Bearer '+shortOwner},{...env,DARTRUN_OWNER_PASSWORD:shortOwner});
+await account({act:'owner-list'},200,{authorization:'Bearer '+validOwner},{...env,DARTRUN_OWNER_PASSWORD:validOwner});
+await account({act:'owner-list'},403,{authorization:'Bearer '+validOwner},{...env,DARTRUN_OWNER_PASSWORD:validOwner,DARTRUN_DRIVER_PASSWORD:validOwner});
+await account({act:'owner-list'},403,{authorization:'Bearer '+validOwner},{...env,DARTRUN_OWNER_PASSWORD:undefined});
+await account({act:'owner-list'},403,{authorization:'Bearer incorrect-owner-123'});
+
 assert.equal((await account({act:'owner-list'},200,owner)).d.customers.length,2);
 assert.deepEqual((await account({act:'owner-orders',id:B},200,owner)).d.orders.map(x=>x.customer_id),[B]);
 assert.equal(await checkoutCustomer(req('/api/payments',{},a),env,fake),A);
