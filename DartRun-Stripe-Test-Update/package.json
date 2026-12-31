@@ -1,0 +1,12 @@
+{
+  "name": "dartrun",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "validate": "node scripts/validate-artifact.mjs",
+    "dev": "node scripts/preview.mjs",
+    "build:vercel": "node scripts/validate-vercel.mjs",
+    "test:payments": "node scripts/test-payments.mjs"
+  }
+}

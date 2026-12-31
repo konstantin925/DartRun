@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000943">
+<title>DartRun | 24/7 job site delivery requests in Denver</title>
+<meta name="description" content="Try a DartRun delivery. Choose a load size, set the pickup and job site, and follow a sample run from the counter to your crew.">
+<link rel="icon" href="media/dartrun.webp">
+<link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
+<script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
+<script src="art.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script></head>
+<body>
+<header><div class="wrap head">
+<a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
+<nav aria-label="Main">
+<a href="#start" data-tab="new"><i data-icon="plus"></i>New delivery</a>
+<a href="#runs" data-tab="runs"><i data-icon="package"></i>My runs<span id="count" hidden></span></a>
+<a href="#gps" data-tab="gps"><i data-icon="pin"></i>GPS map</a><a href="/driver" class="driverNav"><i data-icon="driver"></i>Driver</a><a href="#runs" id="stripeTests">Pro</a></nav>
+<div class="tools"><button type="button" class="hours" data-act="hours" aria-haspopup="dialog"><span class="hoursMark"><i data-icon="clock"></i><b>24/7</b></span><span>Emergency<br>requests</span></button><span class="location"><i data-icon="pin"></i>Denver, CO</span><button data-act="help" aria-label="Help"><i data-icon="help"></i><span>Help</span></button></div>
+</div></header>
+<main id="main">
+<div id="start">
+<section class="hero">
+<div class="wrap heroCopy">
+<div class="overline"><b class="stripes"></b>Job site delivery</div>
+<h1 tabindex="-1">Stay on site.<br><span>We’ll make the run.</span></h1>
+<p>Missing something? Request a run day or night.<br class="desktop"> Track it all the way to your job site.</p>
+</div></section>
+<section class="wrap choose">
+<div class="heading">
+<div><div class="step">Step 1 of 3 <span class="meter"><b></b><b></b><b></b></span></div><h2>What do you need?</h2></div>
+<button class="plain sample" data-act="sample"><i data-icon="play"></i>Try a sample run</button>
+</div>
+<div class="modes" role="group" aria-label="Delivery service">
+<button data-act="mode" data-mode="pickup" aria-pressed="true"><i data-icon="store"></i><span>Pick up my order<small>My order is ready at the supply house.</small></span><b class="radio"></b></button>
+<button data-act="mode" data-mode="shop" aria-pressed="false"><i data-icon="cart"></i><span>Shop for me<small>Buy exact quantities at a hardware store.</small></span><b class="radio"></b></button>
+</div>
+<div class="between sizeHeading"><h3>Choose a load size</h3><button data-act="sizes" class="text"><i data-icon="help"></i>Help me choose</button></div>
+<div class="choices" id="choices"></div>
+<div class="hintbar"><span class="demo">Prices below each size cover delivery only.</span><span class="demo"><i data-icon="info"></i>Demo only. No charges or real deliveries.</span></div>
+</section></div>
+<section id="details" hidden class="wrap inner">
+<div class="heading">
+<div><div class="step">Step 2 of 3 <span class="meter two"><b></b><b></b><b></b></span></div><h1 tabindex="-1">Delivery details</h1></div>
+<button class="plain sample" data-act="fill"><i data-icon="play"></i>Fill in an example</button>
+</div>
+<form id="order" class="columns" autocomplete="off" novalidate>
+<div class="panel fields">
+<div class="between serviceTop"><div class="stop"><i id="modeIcon" data-icon="store"></i><h2 id="modeTitle">Pick up my order</h2></div><a class="text" href="#start">Change</a></div>
+<div id="pickupFields">
+<label for="supplier">Supply house</label>
+<select id="supplier" required><option value="">Choose a store</option><option>Rexel Denver · 425 Quivas St</option><option>Graybar Denver · 480 E 55th Ave</option><option>Rexel DC · 11175 E 55th Ave</option><option value="other">Other store</option></select>
+<div id="extra" hidden><label for="other">Store name and address</label><input id="other" placeholder="Store, street and city" maxlength="150"></div>
+<div class="orderLabel"><label for="ticket">Order number</label><button type="button" class="inlineHelp" aria-label="Where is the order number?" data-act="ticket"><i data-icon="help"></i></button></div>
+<input id="ticket" maxlength="40" required placeholder="On the receipt or order email">
+<label for="items">What’s in your order?</label><input id="items" required maxlength="190">
+</div>
+<div id="shopFields" hidden>
+<p class="rule">Only buy the quantities listed. No extra packs or substitutes.</p>
+<label for="shopStore">Hardware store</label>
+<select id="shopStore"><option value="any">Any hardware store nearby</option><option value="specific">Choose a specific store</option></select>
+<small id="storeRule">Estimates work with any store.</small><div id="shopBranch" hidden><label for="branch">Store name and location</label><input id="branch" placeholder="Store name and street or city" maxlength="150"></div>
+<div class="listTitle"><h3>Shopping list</h3><small>Type an item and size to see prices.</small></div>
+<div id="parts"></div>
+<button type="button" class="text" data-act="addPart"><i data-icon="plus"></i>Add another item</button>
+<label class="agree"><input type="checkbox" id="pm">Wait for my project manager’s approval</label>
+<small id="pmNote" hidden>In this demo, you can try the manager’s review in My runs. No message is sent.</small>
+</div>
+<div class="stop divider"><i data-icon="pin"></i><h2>Drop-off</h2></div>
+<label for="site">Job site address</label><input id="site" required maxlength="150" placeholder="Street address and city">
+<div class="recent" id="recent"></div>
+<label for="notes">Where to meet <span>(optional)</span></label>
+<input id="notes" maxlength="130" placeholder="Example: North gate by the trailer">
+<fieldset><legend>When do you need it?</legend>
+<div class="timing">
+<button type="button" id="chooseTime" aria-haspopup="dialog" aria-pressed="false" aria-describedby="chosenTime">
+ <i class="timeArt" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="16" cy="16" r="12.7"/><path d="M16 6v1M26 16h-1M16 26v-1M6 16h1"/><path class="hands" d="M16 10v6l5 3"/></svg></i>
+ <span>Time<small id="timeSub">Included</small></span><i class="timeCheck" data-icon="check"></i>
+</button>
+<button type="button" id="chooseRush" aria-pressed="false">
+ <i class="timeArt" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="speed" d="M3.5 10h7M1.5 16H7M4 22h7"/><path class="bolt" fill="currentColor" d="M20 3h7l-6.5 10H29L14 29l3-11h-7Z"/></svg></i>
+ <span>ASAP<small>+$10</small></span><i class="timeCheck" data-icon="check"></i>
+</button>
+</div>
+<div id="chosenTime" aria-live="polite" hidden></div>
+<p class="hoursNote"><i data-icon="clock"></i><span><b>Request a run 24/7.</b> Delivery depends on store hours and courier availability.</span></p>
+</fieldset>
+</div>
+<aside class="panel summary">
+<div id="loadSummary"></div>
+<div id="quote" aria-live="polite"></div>
+<div role="alert" class="error" id="problem" hidden></div>
+<button class="primary wide desktopReview"><i data-icon="cart"></i>Checkout</button>
+<div class="quiet">Review your items before you pay.</div>
+</aside>
+<div class="phoneReview"><div><small id="phoneLabel">Delivery fee</small><strong id="phonePrice"></strong></div><button class="primary"><i data-icon="cart"></i>Checkout</button></div>
+</form></section>
+<section class="wrap inner" id="review" hidden></section>
+<section class="wrap inner" id="board" hidden></section>
+<section id="gps" class="wrap inner" hidden></section></main>
+<dialog id="modal" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Turn on JavaScript to try a DartRun delivery.</noscript>
+</body></html>
