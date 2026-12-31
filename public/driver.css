@@ -49,3 +49,12 @@
 .driverPage .actionNote{color:var(--muted);font-size:.91rem;margin:10px 0}
 .driverPage .panel strong,.driverPage .panel p{overflow-wrap:anywhere}
 @media(max-width:420px){.driverHead,.driverMain{width:92%}.driverHead{min-height:66px}.driverIntro{padding:21px 16px 25px;min-height:130px}.driverMain{padding-top:14px}.driverPage .driverItem button{padding:6px 2px}}
+/* Keep long delivery times, GPS status and check-in links clear on narrow phones. */
+.driverHead,.driverPage .topLine,.driverPage .signal{flex-wrap:wrap;row-gap:6px}
+.driverHead,.driverPage .topLine,.driverPage .signal,#driverModal p{overflow-wrap:anywhere}
+.driverPage .signal button{flex-shrink:0}
+@media(max-width:360px){
+ .driverBrand{gap:6px}.driverBrand img{width:84px}
+ .driverHead a{font-size:.86rem}
+ .driverIntro h1{max-width:100%}
+}

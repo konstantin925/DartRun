@@ -1,7 +1,8 @@
 'use strict';
 async function driverCall(act,data){
  const resp=await fetch('/api/driver',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-DartRun':'driver'},body:JSON.stringify({act,...data})});
- const result=await resp.json();
+ const result=await resp.json().catch(()=>null);
+ if(!result||resp.status===404||resp.status===405)throw new Error('Driver pairing unavailable');
  if(!resp.ok)throw Object.assign(new Error(result.error),{status:resp.status});
  return result
 }
@@ -33,14 +34,29 @@ function driverInfo(r){
 const assigning=new Set();
 async function assignDriver(r){
  if(!r||pending(r)||r.driverKey||r.stage>=2||assigning.has(r.id))return;
- assigning.add(r.id);r.manual=true;delete r.demoStart;
+ // Leave the demo clock alone until a driver code is actually available.
+ assigning.add(r.id);
+ let d;
  try{
-  const d=await driverCall('create',{order:driverPayload(r)});
-  Object.assign(r,{driverKey:d.key,code:d.code,codeUntil:d.until,driverRev:0,assigned:false,stage:0,found:[],missing:[]});
-  delete r.pausedAt;endForRun(r.id);save('Driver code ready');
-  if(isBoard()){showBoard();focusRun(r.id)}
- }catch(e){save(e.status?e.message:'Unable to get a code. Try again.');if(isBoard())showBoard()}
- finally{assigning.delete(r.id)}
+  d=await driverCall('create',{order:driverPayload(r)});
+  if(!d.key||!d.code||!Number.isFinite(d.until))throw new Error('Incomplete driver code');
+ }catch(e){
+  if(!runs.includes(r)||r.stage>=2||r.driverKey)return;
+  if(r.manual){
+   r.manual=false;
+   r.demoStart??=(r.pausedAt||r.gpsHold||Date.now())-demoTimes[r.stage]
+  }
+  save((e.status?e.message:'Driver pairing unavailable.')+' Using demo tracking.');
+  if(isBoard())showBoard();
+  return
+ }finally{assigning.delete(r.id)}
+ if(!runs.includes(r)||r.stage>=2||r.driverKey){
+  driverCall('cancel',{key:d.key}).catch(()=>{});
+  return
+ }
+ Object.assign(r,{manual:true,driverKey:d.key,code:d.code,codeUntil:d.until,driverRev:0,assigned:false,stage:0,found:[],missing:[]});
+ delete r.demoStart;delete r.pausedAt;endForRun(r.id);save('Driver code ready');
+ if(isBoard()){showBoard();focusRun(r.id)}
 }
 async function driverControl(r,act){
  try{

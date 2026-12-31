@@ -37,3 +37,26 @@ await post('read',{key:other.key},410);
 const exp=await post('create');
 time+=601000;await post('pair',{code:exp.code},404);
 console.log('GPS pairing, identity, fixes, expiry, stop, served files passed.');
+
+// Some rejected map requests return an error graphic with an image MIME type.
+const {readFileSync}=await import('node:fs');
+const {runInNewContext}=await import('node:vm');
+const sourceJs=readFileSync('public/gps.js','utf8');
+assert(!sourceJs.includes('tile.openstreetmap.org'));
+let response,url;
+const sandbox={window:{addEventListener(){}},fetch:async path=>{url=path;return response}};
+const {streetTile,gpsApi}=runInNewContext(sourceJs+'\n;({streetTile,gpsApi})',sandbox);
+const coords={z:15,x:6827,y:12434};
+for(const [status,type] of [[403,'image/png'],[429,'image/jpeg'],[200,'text/html'],[500,'application/json']]){
+ response=new Response('blocked',{status,headers:{'Content-Type':type}});
+ await assert.rejects(streetTile(coords),/Map unavailable/);
+ assert(!response.bodyUsed);
+}
+response=new Response('sample',{headers:{'Content-Type':'image/jpeg'}});
+assert.equal((await streetTile(coords)).size,6);
+assert(url.endsWith('/tile/15/12434/6827'));
+response=Response.json({error:'Expired pairing code'},{status:404});
+await assert.rejects(gpsApi('pair'),/Expired pairing code/);
+response=new Response('missing',{status:404});
+await assert.rejects(gpsApi('create'),/private site/);
+console.log('Blocked image responses, tile coordinates and pairing messages passed.');

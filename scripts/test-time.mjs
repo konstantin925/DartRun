@@ -41,3 +41,74 @@ function test(){
 }
 runInNewContext(src+'\n('+test.toString()+')()',{assert,loads:[{base:25}],type:0});
 console.log('Scheduling, Denver dates, time changes, ASAP pricing, animation and reduced motion passed.');
+const shopping=readFileSync('public/shopping.js','utf8');
+function testApproval(){
+ let now=Date.parse('2026-12-31T17:00Z'),html,choose,advances=0;
+ Date.now=()=>now;
+ const r={shop:true,pm:'pending',stage:0,deliverBy:now+1000};
+ const controls={'#approve':{},'#decline':{}};
+ Object.assign(globalThis,{
+  runs:[r],$:key=>controls[key],esc:String,partList:()=>'',price:()=>'',
+  paymentInfo:()=>({label:'Pay $25.00'}),paymentRecord:()=>({demo:true}),
+  advance:()=>advances++,popup:(_,text)=>{html=text}
+ });
+ timeDialog=(deadline,fn)=>{choose=fn};
+ managerReview(r);
+ assert.match(html,/Approve/);
+ now+=1000;
+ controls['#approve'].onclick();
+ assert.equal(advances,0);
+ assert.equal(r.payment,undefined);
+ managerReview(r);
+ assert.match(html,/Choose a new time/);
+ controls['#approve'].onclick();
+ choose(now+3600000);
+ assert.match(html,/11:00 AM MST/);
+ assert.equal(r.deliverBy,now,'Tentative time must not change the saved request');
+ controls['#approve'].onclick();
+ assert.equal(advances,1);
+ assert.equal(r.pm,'approved');
+ assert.equal(r.deliverBy,now+3600000);
+ assert.equal(r.when,deadlineText(r.deliverBy));
+}
+runInNewContext(src+'\n'+shopping.slice(shopping.indexOf('function pending('))+'\n('+testApproval.toString()+')()',{assert});
+console.log('Expired delivery times and rescheduling during manager approval passed.');
+function testHold(){
+ let renders=0;
+ const run={gpsHold:Date.now()-1000,stage:0,demoStart:Date.now()-2000,id:1};
+ Object.assign(globalThis,{
+  runs:[run],modal:{open:false},gpsLink:()=>null,issue:()=>false,pending:()=>false,
+  isBoard:()=>true,paintTracking:()=>{},$:()=>null,all:()=>[],updateCount:()=>{},
+  document:{activeElement:{closest:()=>null,dataset:{}}},showBoard:()=>renders++,
+  storage:'runs',localStorage:{setItem(){}}
+ });
+ updateDemo();
+ assert.equal(run.gpsHold,undefined);
+ assert.equal(renders,1);
+ updateDemo();
+ assert.equal(renders,1);
+}
+const gps=readFileSync('public/gps.js','utf8');
+runInNewContext(gps.slice(gps.indexOf('function resumeRun('),gps.indexOf('function endForRun('))+
+ app.slice(app.indexOf('const demoTimes='),app.indexOf('function showBoard('))+'\n('+testHold.toString()+')()',{assert});
+console.log('Expired GPS sessions immediately refresh tracking on My runs.');
+function testOverlap(){
+ let now=100000;
+ Date.now=()=>now;
+ Object.assign(globalThis,{screen:'dispatch',save(){},showBoard(){},$:()=>null});
+ for(const gpsFirst of [false,true])for(const gpsEndsFirst of [false,true]){
+  const r={shop:true,parts:[{}],stage:1,demoStart:now-12000};
+  const gpsStart=()=>{r.gpsHold=now},gpsEnd=()=>resumeRun(r);
+  const missing=()=>changeItem(r,0,true),found=()=>changeItem(r,0,false);
+  (gpsFirst?gpsStart:missing)();now+=5000;
+  (gpsFirst?missing:gpsStart)();now+=10000;
+  (gpsEndsFirst?gpsEnd:found)();now+=5000;
+  (gpsEndsFirst?found:gpsEnd)();
+  assert.equal(now-r.demoStart,12000);
+  assert.equal(r.gpsHold,undefined);
+  assert.equal(r.pausedAt,undefined);
+ }
+}
+runInNewContext(gps.slice(gps.indexOf('function resumeRun('),gps.indexOf('function endForRun('))+
+ readFileSync('public/tracking.js','utf8')+'\n('+testOverlap.toString()+')()',{assert});
+console.log('Overlapping GPS and shopping pauses count once in all four start/end orders.');

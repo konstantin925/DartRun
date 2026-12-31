@@ -66,3 +66,57 @@ await call('phone','collect',{key:pilotKey,spent:0},400);
 await call('phone','collect',{key:pilotKey,spent:1200});
 assert.equal((await call('crew','status',{key:pilot.key})).job.spent,1200);
 console.log('New shopping flow and demo receipt passed');
+
+// Practice must work on a static deployment with no assignment database.
+const {readFileSync}=await import('node:fs');
+const {runInNewContext}=await import('node:vm');
+const driver=readFileSync('public/driver.js','utf8');
+const step=runInNewContext(driver.slice(driver.indexOf('function practiceStep('),driver.indexOf('async function update('))+'\npracticeStep');
+const demo={stage:0,parts:[{state:'waiting'}]};
+assert(step(demo,'arrive',{store:'  '}));assert.equal(demo.stage,0);
+assert(!step(demo,'arrive',{store:'Practice store'}));
+assert(!step(demo,'item',{index:0,state:'missing'}));
+assert(step(demo,'collect',{spent:750}));assert.equal(demo.stage,1);
+assert(!step(demo,'item',{index:0,state:'found'}));
+assert(!step(demo,'collect',{spent:750}));assert.equal(demo.spent,750);
+assert(!step(demo,'deliver',{handoff:'North gate'}));
+assert.equal(demo.stage,3);assert.equal(demo.handoff,'North gate');
+console.log('Offline driver practice passed.');
+
+// Exercise the customer code request with the actual private Worker and static-host responses.
+const assignment=readFileSync('public/assign.js','utf8');
+const crewRun={...pickup,parts:undefined,type:0,stage:0,manual:true};
+const client={
+ runs:[crewRun],loads:[{name:'Small items'}],pending:()=>false,Date,demoTimes:[0,12000,32000,60000],
+ setInterval(){},endForRun(){},isBoard:()=>false,save(message){client.message=message},
+ fetch:async()=>new Response('<html>Not found</html>',{status:404})
+};
+const assign=runInNewContext(assignment+'\nassignDriver',client);
+await assign(crewRun);
+assert.equal(crewRun.manual,false);
+assert.equal(crewRun.demoStart,time);
+assert.match(client.message,/demo tracking/i);
+crewRun.stage=1;crewRun.pausedAt=time+14000;
+const before={...crewRun};
+for(const fail of [()=>new Response('Method not allowed',{status:405}),()=>Response.json({}),()=>{throw Error('offline')}]){
+ client.fetch=fail;
+ await assign(crewRun);
+ assert.deepEqual(crewRun,before);
+}
+const workerFetch=who=>(path,options)=>api.fetch(new Request(base+path,{...options,headers:{...options.headers,'oai-authenticated-user-id':who}}),env);
+client.fetch=workerFetch('crew');
+await assign(crewRun);
+assert(crewRun.driverKey&&crewRun.code);
+assert.equal(crewRun.demoStart,undefined);
+assert.equal(crewRun.manual,true);
+const send=runInNewContext(driver.slice(driver.indexOf('async function send('),driver.indexOf('function title('))+'\nsend',{key:crypto.randomUUID(),fetch:workerFetch('phone')});
+assert.equal((await send('claim',{code:crewRun.code})).job.id,crewRun.id);
+await assert.rejects(send('claim',{code:crewRun.code}),/expired or already used/);
+const canceled={...pickup,parts:undefined,type:0,stage:0,manual:true};
+client.runs.push(canceled);
+const pendingCode=assign(canceled);
+canceled.stage=4;
+await pendingCode;
+assert.equal(canceled.stage,4);
+assert.equal(canceled.driverKey,undefined);
+console.log('Static fallback, preserved demo state, driver pairing, reused codes and cancellation race passed.');

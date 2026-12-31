@@ -11,7 +11,12 @@ function remember(value){
 function notice(msg=''){el('driverError').textContent=msg;el('driverError').hidden=!msg}
 async function send(act,extra={},keepalive=false){
  const response=await fetch('/api/driver',{method:'POST',headers:{'Content-Type':'application/json','X-DartRun':'driver'},body:JSON.stringify({act,key,...extra}),cache:'no-store',keepalive});
- const d=await response.json();
+ const d=await response.json().catch(()=>null);
+ // A private server also returns 404 for a used or expired code.
+ if(response.status===405||(response.status===404&&typeof d?.error!=='string')||(response.ok&&!d)){
+  throw Object.assign(new Error('Driver pairing needs the connected server. You can still try a sample run.'),{status:response.status,unavailable:true})
+ }
+ if(!d)throw new Error('Invalid server response');
  if(!response.ok)throw Object.assign(new Error(d.error),{status:response.status});
  return d
 }
@@ -22,7 +27,8 @@ function title(text){
 function login(){
  job=null;revision=-1;el('signal').hidden=true;
  title(`<section class="driverIntro"><div class="overline"><b class="stripes"></b>Driver check-in</div><h1 tabindex="-1">Ready for<br>your run?</h1></section>
- <form class="panel driverLogin" id="joinRun">
+ ${staticPilot?'<p class="panel">Practice a delivery here. Live run codes work on the private DartRun site.</p>':''}
+ <form class="panel driverLogin" id="joinRun" ${staticPilot?'hidden':''}>
  <label for="runCode">Run code</label>
  <input id="runCode" placeholder="ABCD 2345" maxlength="10" required autocomplete="off" autocapitalize="characters" spellcheck="false">
  <p class="muted">Enter the one-time code from the foreman to accept this run.</p>
@@ -43,7 +49,11 @@ async function join(code){
     const {name,unit,cost}=products.find(item=>item.sku===sku);
     return {name,unit,cost,qty}
    })};
-   code=(await send('create',{order})).code
+   // This is a practice run. Keep it on this screen, with no pairing or GPS.
+   order.stage=0;
+   for(const item of order.parts)item.state='waiting';
+   show({job:order,revision:0});
+   return
   }
   const token=crypto.randomUUID();
   const result=await send('claim',{code,key:token});
@@ -71,7 +81,7 @@ function shopping(j){
  ${j.parts.map((p,i)=>`<div class="driverItem"><strong>${p.qty} × ${safe(p.name)}</strong>
  <small>${safe([p.unit,p.cost?money(p.cost*p.qty)+' estimated before tax':'Confirm price in store'].filter(Boolean).join(' · '))}</small>
  ${j.stage===1?`<div class="actions"><button data-line="${i}" data-state="found" aria-pressed="${p.state==='found'}">${icon('check',18)}Found</button><button data-line="${i}" data-state="missing" aria-pressed="${p.state==='missing'}">Unavailable</button></div>`:''}</div>`).join('')}
- ${missing?'<div class="pending">Shopping paused. The foreman can see the missing item. Resume only if you find the exact item.</div>':''}
+ ${missing?'<div class="pending">Shopping paused. Resume only if you find the exact item.</div>':''}
  ${ready&&j.stage===1?`<form id="receipt"><label for="spent">Receipt total including tax</label><div class="moneyBox"><input inputmode="decimal" id="spent" required placeholder="0.00" maxlength="12"></div>
  <p id="remainingBudget" class="actionNote" aria-live="polite"></p><button class="primary wide">Confirm purchase and leave</button></form>`:''}</div>`
 }
@@ -106,7 +116,28 @@ function confirmStep(title,text,label,action){
  dialog.innerHTML=`<h2 id="driverTitle">${safe(title)}</h2><p>${safe(text)}</p><button class="primary wide" id="yes">${safe(label)}</button><button class="text wide" id="no">Cancel</button>`;
  el('yes').onclick=()=>{dialog.close();action()};el('no').onclick=()=>dialog.close();dialog.showModal()
 }
+function practiceStep(j,act,extra){
+ if(act==='arrive'&&j.stage===0){
+  if(!extra.store?.trim())return 'Enter the store name and location.';
+  j.actualStore=extra.store.trim();j.stage=1
+ }else if(act==='item'&&j.stage===1&&j.parts[extra.index]&&['found','missing','waiting'].includes(extra.state)){
+  j.parts[extra.index].state=extra.state
+ }else if(act==='collect'&&j.stage===1){
+  if(j.parts.some(p=>p.state!=='found'))return 'Find every requested item before checkout.';
+  if(!Number.isSafeInteger(extra.spent)||extra.spent<=0)return 'Enter the receipt amount.';
+  j.spent=extra.spent;j.stage=2
+ }else if(act==='deliver'&&j.stage===2&&extra.handoff?.trim()){
+  j.handoff=extra.handoff.trim();j.deliveredAt=Date.now();j.stage=3
+ }else return 'Check the current practice step.'
+}
 async function update(act,extra={}){
+ if(job?.sample&&!key){
+  const error=practiceStep(job,act,extra);
+  if(error)return notice(error);
+  notice();show({job,revision:revision+1});
+  if(act!=='item')window.scrollTo(0,0);
+  return
+ }
  const polling=act==='read';
  if(!key||busy||(polling&&reading))return;
  if(polling)reading=true;else busy=true;
@@ -121,7 +152,8 @@ async function update(act,extra={}){
    else main.querySelector('[data-line="'+extra.index+'"]')?.focus({preventScroll:true})
   }
  }catch(e){
-  if(e.status===410){stopGps();remember('');login()}
+  if(token!==key)return;
+  if(e.status===410||(e.unavailable&&!job)){stopGps();remember('');login()}
   notice(e.status?e.message:'Connection lost. Check your signal. Changes need a connection.')
  }finally{if(polling)reading=false;else busy=false}
 }

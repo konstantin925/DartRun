@@ -17,3 +17,6 @@ const icons = {
 function icon(name,size=20){
  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'
 }
+
+// The Vercel build serves static pages. Only the connected pilot issues pairing codes.
+const staticPilot=globalThis.location?.hostname?.endsWith('.vercel.app')===true;
