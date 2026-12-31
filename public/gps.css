@@ -1,0 +1,42 @@
+#gps{max-width:1190px}
+.gpsGrid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);gap:20px;align-items:stretch}
+.gpsSurface{position:relative;isolation:isolate;min-height:515px;border-radius:17px;overflow:hidden;background:#dce7ec;border:1px solid #c2d1df}
+#streetMap{position:absolute;inset:0;z-index:0;background:#e1ebed;font:inherit}
+#streetMap img{max-width:none}
+#streetMap .leaflet-bar a{width:40px;height:41px;font-size:24px;display:grid;place-items:center;color:var(--navy)}
+#streetMap .leaflet-control-attribution,#streetMap .leaflet-control-attribution a{display:inline;color:#123654;font-size:12px}
+#streetMap .leaflet-control-attribution{background:#ffffffe8}
+#streetMap .leaflet-control-attribution a{text-decoration:underline}
+.gpsDot{display:grid;place-items:center;background:white;border-radius:50%;box-shadow:0 0 0 8px #0194db35,0 2px 7px #001a5c55}
+.gpsDot span{width:18px;height:18px;border-radius:50%;background:#006cce}
+.jobMarker{background:var(--navy);color:var(--cyan);border:2px solid white;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 6px #0d1f5b43}
+.gpsCard{align-self:start}.gpsCard p{line-height:1.48;font-size:.97rem;color:var(--muted);margin-top:8px}
+.gpsCard button.wide{margin-top:13px}
+.gpsCard .secondary{min-height:48px}
+#gpsState{font-weight:700;font-size:1.28rem;letter-spacing:-.025em}
+#gpsState.receiving{color:#056453}
+#gpsState.receiving:before{content:'';margin:0 9px 2px 1px;display:inline-block;width:10px;height:10px;border-radius:50%;background:#0aaa85;box-shadow:0 0 0 4px #d8fff3}
+.centerGPS,.mapWarning{position:absolute;right:12px;top:12px;background:white;box-shadow:0 2px 8px #14304829;border-radius:9px;padding:12px 14px;font-size:.9rem}
+.mapWarning{top:auto;bottom:28px;left:12px;right:12px}
+.mapWarning .text{display:inline;min-height:24px}
+.codeBox,#gpsStats{margin-top:16px;border-radius:11px;background:var(--light);padding:15px}
+.codeBox strong{display:block;font:700 1.8rem/1.35 monospace;letter-spacing:.08em;margin:5px 0}
+.codeBox small,#gpsStats small{color:#1d5062;font-size:.91rem}
+.gpsPrivacy{font-size:.89rem;margin-top:18px;color:var(--muted);max-width:900px}
+.gpsCard .stopGps{color:#a6271f}
+.jobPin{border-top:1px solid var(--line);margin-top:18px;padding-top:17px}
+.jobPin strong{display:flex;gap:6px;align-items:center}
+.jobPin small{margin:6px 0}.jobPin .text{display:inline-flex;margin-right:22px}
+#pinTarget{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#032554;font-size:50px;pointer-events:none;text-shadow:0 0 3px white;font-weight:bold}
+.mapAction{margin:15px 0 10px;background:var(--navy);color:white;padding:14px;border-radius:10px}.mapAction svg{color:var(--cyan)}
+#gpsCode{font-size:1.25rem;letter-spacing:.12em;text-transform:uppercase}
+@media(max-width:940px){.location{display:none}nav{margin-left:0;gap:12px}nav a{font-size:.9rem}.gpsGrid{grid-template-columns:minmax(0,1fr) 305px;gap:12px}}
+@media(max-width:760px){.gpsGrid{grid-template-columns:100%}.gpsSurface{min-height:0;height:clamp(255px,40dvh,390px)}#gps .heading{margin-bottom:14px}#gps{padding-top:18px}.gpsCard{padding:16px}.gpsCard button.wide{margin-top:10px}.gpsPrivacy{margin-top:10px}.gpsGrid:has(#pairForm) .gpsCard{grid-row:1}.gpsGrid:has(#pairForm) .jobPin{display:none}}
+@media(max-width:680px){nav{gap:0}nav a{font-size:.83rem}nav a:first-child{flex:1.26}}
+@media(max-width:440px){nav a>i{display:none}nav a{white-space:nowrap;font-size:.81rem}nav a:first-child{flex:1.35}.tools .location{display:none}}
+nav a.driverNav{color:var(--cyan)}
+#send .agree+.agree{margin-top:10px}
+#send .agree small{font-weight:400;font-size:.86rem;line-height:1.35;margin-top:5px}
+@media(min-width:761px) and (max-width:1080px){.head nav{gap:14px;margin:0}.head nav a{font-size:.86rem}.head nav a i,.head .location{display:none}}
+@media(max-width:760px){.head nav{flex-basis:100%;order:3;min-height:48px}.head{height:auto;flex-wrap:wrap}.head nav a{height:48px;flex:1;gap:4px;white-space:nowrap}.head nav a:first-child{flex:1.3}.head nav a i{display:none}}
+@media(max-width:415px){.head nav a{font-size:.78rem}.head nav a:last-child{flex:.72}.head nav a:first-child{flex:1.29}}

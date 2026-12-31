@@ -1,0 +1,168 @@
+'use strict';
+const el=id=>document.getElementById(id),main=el('job'),dialog=el('driverModal');
+const safe=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+let key='',job=null,busy=false,revision=-1,reading=false;
+const saved='dart-driver-device';
+function remember(value){
+ key=value;
+ try{if(value)localStorage.setItem(saved,value);else localStorage.removeItem(saved)}catch{}
+}
+function notice(msg=''){el('driverError').textContent=msg;el('driverError').hidden=!msg}
+async function send(act,extra={},keepalive=false){
+ const response=await fetch('/api/driver',{method:'POST',headers:{'Content-Type':'application/json','X-DartRun':'driver'},body:JSON.stringify({act,key,...extra}),cache:'no-store',keepalive});
+ const d=await response.json();
+ if(!response.ok)throw Object.assign(new Error(d.error),{status:response.status});
+ return d
+}
+function title(text){
+ main.innerHTML=text;
+ main.querySelector('h1')?.focus({preventScroll:true})
+}
+function login(){
+ job=null;revision=-1;el('signal').hidden=true;
+ title(`<section class="driverIntro"><div class="overline"><b class="stripes"></b>Driver check-in</div><h1 tabindex="-1">Ready for<br>your run?</h1></section>
+ <form class="panel driverLogin" id="joinRun">
+ <label for="runCode">Run code</label>
+ <input id="runCode" placeholder="ABCD 2345" maxlength="10" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+ <p class="muted">Enter the one-time code from the foreman to accept this run.</p>
+ <button class="primary wide">Accept run</button></form>
+ <button class="try" id="tryDriver"><i>${icon('play',22)}</i><span>Try a sample run<small>Practice shopping and drop-off.</small></span></button>`);
+ const preset=location.hash.slice(1);
+ if(/^[A-Z2-9]{8}$/.test(preset)){el('runCode').value=preset;history.replaceState(null,'',location.pathname)}
+ el('joinRun').onsubmit=e=>{e.preventDefault();join(el('runCode').value.toUpperCase().replace(/[ -]/g,''))};
+ el('tryDriver').onclick=()=>join(null)
+}
+async function join(code){
+ if(busy)return;
+ if(code!==null&&!/^[A-Z2-9]{8}$/.test(code))return notice('Enter all 8 characters of the run code.');
+ busy=true;notice();
+ try{
+  if(!code){
+   const order={id:1048,shop:true,sample:true,pm:'approved',load:'Small items',when:'ASAP',site:'1550 Market St, Denver, CO',notes:'Meet the foreman at the north gate.',pickup:'Any hardware store nearby',parts:[['100573633',6],['100152392',1]].map(([sku,qty])=>{
+    const {name,unit,cost}=products.find(item=>item.sku===sku);
+    return {name,unit,cost,qty}
+   })};
+   code=(await send('create',{order})).code
+  }
+  const token=crypto.randomUUID();
+  const result=await send('claim',{code,key:token});
+  remember(token);show(result)
+ }catch(e){notice(e.status?e.message:'Could not connect. Check your signal and retry.')}
+ finally{busy=false}
+}
+function directions(address,label){
+ const query=address==='Any hardware store nearby'?'hardware store':address;
+ const url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
+ return `<a class="directions" href="${safe(url)}" target="_blank" rel="noopener noreferrer">${icon('pin',19)}${label}</a>`
+}
+function routeBlock(j){
+ const store=j.actualStore||j.pickup;
+ return `<div class="panel"><div class="stops"><i>${icon('store')}</i><div><small>${j.shop?'Shop at':'Pick up at'}</small><b>${safe(store)}</b></div>
+ <i>${icon('pin')}</i><div><small>Job site</small><b>${safe(j.site)}</b>${j.notes?'<p class="muted">'+safe(j.notes)+'</p>':''}</div></div>
+ ${j.stage<3?directions(j.stage===2?j.site:store,j.stage===2?'Open job site in Maps':'Find store in Maps'):''}</div>`
+}
+function shopping(j){
+ const ready=j.parts.every(p=>p.state==='found');
+ const missing=j.parts.some(p=>p.state==='missing');
+ return `<div class="panel"><div class="topLine"><h2>Shopping list</h2><span>${j.parts.filter(p=>p.state==='found').length} of ${j.parts.length} found</span></div>
+ ${j.limit?'<div class="cashLimit">Previous approval <b>'+money(j.limit)+'</b></div>':'<div class="cashLimit">Practice order · No real purchases</div>'}
+ <p class="actionNote">Exact quantities only. No extra packs or substitutes.</p>
+ ${j.parts.map((p,i)=>`<div class="driverItem"><strong>${p.qty} × ${safe(p.name)}</strong>
+ <small>${safe([p.unit,p.cost?money(p.cost*p.qty)+' estimated before tax':'Confirm price in store'].filter(Boolean).join(' · '))}</small>
+ ${j.stage===1?`<div class="actions"><button data-line="${i}" data-state="found" aria-pressed="${p.state==='found'}">${icon('check',18)}Found</button><button data-line="${i}" data-state="missing" aria-pressed="${p.state==='missing'}">Unavailable</button></div>`:''}</div>`).join('')}
+ ${missing?'<div class="pending">Shopping paused. The foreman can see the missing item. Resume only if you find the exact item.</div>':''}
+ ${ready&&j.stage===1?`<form id="receipt"><label for="spent">Receipt total including tax</label><div class="moneyBox"><input inputmode="decimal" id="spent" required placeholder="0.00" maxlength="12"></div>
+ <p id="remainingBudget" class="actionNote" aria-live="polite"></p><button class="primary wide">Confirm purchase and leave</button></form>`:''}</div>`
+}
+function show(data){
+ const j=job=data.job;revision=data.revision;
+ const done=j.stage>=3;
+ if(done){stopGps();dialog.close()}
+ el('signal').hidden=done||j.sample;
+ if(!watching())gpsLabel('GPS off');
+ const heading=['Head to the store',j.shop?'Shop for materials':'Collect the order','Deliver to the job site','Delivered','Run canceled'][j.stage];
+ const pickup=`<section class="panel"><h2>Pickup number</h2><div class="ticket"><b>${safe(j.ticket)}</b></div><p>${safe(j.items)}</p>${j.stage===1?'<button class="primary wide" id="collect">I have the order</button>':''}</section>`;
+ const arrival=`<form class="panel" id="arrive"><h2>At the store</h2>${j.shop?'<label for="store">Store name and location</label><input id="store" maxlength="180" placeholder="Store and street" required value="'+safe(j.pickup==='Any hardware store nearby'?'':j.pickup)+'">':''}<button class="primary wide">${j.shop?'Start shopping':'I’m at the pickup counter'}</button></form>`;
+ const finish=`<form class="panel" id="finish"><h2>Confirm drop-off</h2><label for="handoff">Who received it or where did you leave it?</label><input id="handoff" required maxlength="140" placeholder="e.g. Handed to foreman at gate 2"><button class="primary wide">Confirm delivery</button></form>`;
+ const summary=`<section class="panel">${j.stage===3?'<span class="success">'+icon('check',38)+'</span><h2>Delivery complete</h2><p class="muted">'+safe(j.handoff)+'</p><small>'+safe(new Date(j.deliveredAt).toLocaleString())+'</small>':'<p>Do not purchase or deliver this order.</p>'}
+ ${j.spent?'<p class="receipt">Receipt total · '+money(j.spent)+'</p>':''}<button class="primary wide" id="nextRun">Back to check-in</button></section>`;
+ title(`<div class="topLine"><span>${j.sample?'Practice · ':''}Run #${j.id} · ${safe(j.load)}</span><span>${safe(j.when)}</span></div>
+ <h1 tabindex="-1">${heading}</h1><div class="driverSteps">${[0,1,2,3].map(n=>'<span class="'+(n<=j.stage?'lit':'')+'"></span>').join('')}</div>
+ ${done?summary:routeBlock(j)+(j.stage===0?arrival:'')+(j.stage<2?(j.shop?shopping(j):pickup):finish)}
+ ${j.sample&&!done?'<button class="text wide" id="exitSample">End practice</button>':''}`);
+ if(el('arrive'))el('arrive').onsubmit=e=>{e.preventDefault();update('arrive',{store:el('store')?.value})};
+ if(el('collect'))el('collect').onclick=()=>update('collect');
+ main.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>update('item',{index:+b.dataset.line,state:b.getAttribute('aria-pressed')==='true'?'waiting':b.dataset.state}));
+ if(el('receipt')){
+  const spent=()=>{const v=el('spent').value.trim().replace(/^\$/,'');return /^(?:\d{1,8}(?:\.\d{0,2})?|\.\d{1,2})$/.test(v)?Math.round(+v*100):0};
+  el('spent').oninput=()=>{let n=spent();el('remainingBudget').textContent=!n?'Enter a valid receipt total.':!j.limit?'Demo receipt · '+money(n):n>j.limit?money(n-j.limit)+' over the limit. Do not buy.':money(j.limit-n)+' under the limit.'};
+  el('receipt').onsubmit=e=>{e.preventDefault();let n=spent();if(!n)return notice('Enter the receipt total above $0.');if(j.limit&&n>j.limit)return notice('Enter a receipt total between $0.01 and '+money(j.limit)+'.');update('collect',{spent:n})}
+ }
+ if(el('finish'))el('finish').onsubmit=e=>{e.preventDefault();const handoff=el('handoff').value.trim();if(!handoff)return notice('Add a drop-off note.');confirmStep('Complete delivery?',handoff,'Mark delivered',()=>update('deliver',{handoff}))};
+ for(const id of ['nextRun','exitSample'])if(el(id))el(id).onclick=()=>{notice();remember('');login();window.scrollTo(0,0)}
+}
+function confirmStep(title,text,label,action){
+ dialog.innerHTML=`<h2 id="driverTitle">${safe(title)}</h2><p>${safe(text)}</p><button class="primary wide" id="yes">${safe(label)}</button><button class="text wide" id="no">Cancel</button>`;
+ el('yes').onclick=()=>{dialog.close();action()};el('no').onclick=()=>dialog.close();dialog.showModal()
+}
+async function update(act,extra={}){
+ const polling=act==='read';
+ if(!key||busy||(polling&&reading))return;
+ if(polling)reading=true;else busy=true;
+ const token=key;
+ try{
+  const result=await send(act,extra);
+  if(token!==key||result.revision<revision||(polling&&busy))return;
+  if(polling&&el('driverError').textContent.startsWith('Connection lost'))notice();
+  if(!polling||result.revision!==revision){
+   notice();show(result);
+   if(act!=='item')window.scrollTo(0,0);
+   else main.querySelector('[data-line="'+extra.index+'"]')?.focus({preventScroll:true})
+  }
+ }catch(e){
+  if(e.status===410){stopGps();remember('');login()}
+  notice(e.status?e.message:'Connection lost. Check your signal. Changes need a connection.')
+ }finally{if(polling)reading=false;else busy=false}
+}
+let watch=null,session=0,last=0,requested=0,recheck=null,lastAt=0;
+const watching=()=>watch!==null;
+function gpsLabel(s){
+ el('signalLabel').textContent=s;
+ el('signal').classList.toggle('active',watching());
+ el('gpsToggle').textContent=watching()?'Stop sharing':'Share GPS'
+}
+function stopGps(){
+ const active=watching();session++;
+ if(active)navigator.geolocation.clearWatch(watch);
+ watch=null;recheck=null;last=lastAt=0;
+ if(active&&key)send('stop',{},true).catch(()=>{});
+ gpsLabel('GPS off')
+}
+function shareGps(){
+ if(!job||job.stage>=3||job.sample||!key)return;
+ if(!navigator.geolocation||!window.isSecureContext)return notice('Open the private site in a browser that allows location.');
+ const current=++session;
+ const fail=e=>{if(current!==session)return;if(e.code===1){stopGps();notice('Location access denied. You can continue with GPS off.')}else gpsLabel('Waiting for GPS')};
+ const fix=async p=>{
+  const now=Date.now();
+  if(session!==current||now-last<3000||now-p.timestamp>30000||p.timestamp<=lastAt)return;
+  last=now;lastAt=p.timestamp;
+  const {latitude:lat,longitude:lng,accuracy}=p.coords;
+  try{
+   await send('location',{lat,lng,accuracy,age:Math.max(0,now-p.timestamp)});
+   if(current===session)gpsLabel('Sharing GPS · Keep open')
+  }catch(e){if(current!==session)return;if(e.status===410||e.status===409)stopGps();else gpsLabel('GPS update failed')}
+ };
+ const opts={enableHighAccuracy:true,maximumAge:0,timeout:14000};
+ try{
+  watch=navigator.geolocation.watchPosition(fix,fail,opts);
+  gpsLabel('Waiting for GPS');requested=Date.now();
+  recheck=()=>{if(Date.now()-requested>12000&&Date.now()-last>12000){requested=Date.now();navigator.geolocation.getCurrentPosition(fix,fail,opts)}if(lastAt&&Date.now()-lastAt>30000)gpsLabel('Waiting for GPS')}
+ }catch{stopGps();notice('Location unavailable. Check your browser permissions.')}
+}
+el('gpsToggle').onclick=()=>watching()?stopGps():confirmStep('Share your location?','The foreman can see your latest GPS position for this run. Keep this page open. Leave the page, finish delivery or tap Stop sharing to end it.','Start sharing',shareGps);
+window.addEventListener('pagehide',stopGps);
+setInterval(()=>{if(key&&!document.hidden&&(!job||job.stage<3)){recheck?.();update('read')}},4500);
+try{key=localStorage.getItem(saved)||''}catch{}
+if(key){main.innerHTML='<p>Opening your run…</p>';update('read')}else login();

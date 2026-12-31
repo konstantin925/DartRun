@@ -1,0 +1,51 @@
+.driverPage{min-height:100dvh;background:#f0f5fa;color:var(--ink)}
+.driverHead,.driverMain{width:min(94%,620px);margin:auto}
+.driverHead{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;min-height:74px}
+.driverBrand{display:flex;align-items:center;gap:10px}.driverBrand img{width:103px}.driverBrand b{padding:2px 8px;background:var(--cyan);color:var(--navy);font:italic 700 1.08rem Barlow,sans-serif;transform:skew(-6deg);letter-spacing:.06em;border-radius:4px}
+.driverHead a{color:white;padding:12px 4px;font-size:.94rem}
+.driverMain{padding:18px 0 max(22px,env(safe-area-inset-bottom))}
+.driverPage h1{font-size:clamp(1.7rem,6vw,2rem);line-height:1.15;letter-spacing:-.045em}
+.driverPage .panel{padding:clamp(15px,4.5vw,24px);margin-bottom:14px}
+.driverPage h2{font-size:1.19rem;line-height:1.28;letter-spacing:-.02em}
+.driverPage p{font-size:1rem;line-height:1.48}
+.driverPage .muted{margin-top:7px}
+.driverPage .wide{margin-top:15px;width:100%;min-height:52px}
+.driverPage .primary{color:var(--navy);background:var(--cyan)}
+.driverPage .primary:disabled,.driverPage button:disabled{opacity:.55;cursor:wait}
+.driverIntro{border-radius:16px 16px 0 0;color:white;background:linear-gradient(90deg,#00093f 4%,#00093fe8 32%,#00093f50 86%),url(media/denver-route.webp) 71% 54%/cover;padding:27px 22px 35px;min-height:160px}
+.driverIntro h1{font:italic 700 clamp(2.25rem,9vw,3.3rem)/.96 Barlow,sans-serif;letter-spacing:-.015em;text-transform:uppercase;max-width:63%}
+.driverIntro .overline{font-size:.84rem;color:var(--cyan);margin-bottom:13px}
+.driverPage .driverLogin{border-radius:0 0 16px 16px;margin-top:0}
+.driverLogin label{margin:0 0 9px}
+#runCode{font-size:1.35rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding-inline:15px}
+.driverPage .try{background:white;text-align:left;justify-content:flex-start;gap:15px;width:100%;min-height:74px;border:1px solid var(--line);border-radius:14px;padding:14px}
+.try span{font-size:1rem}.try small{margin-top:2px;font-size:.89rem}.try i{padding:11px;border-radius:12px;background:var(--light);color:var(--teal)}
+.driverPage .driverFoot{font-size:.85rem;text-align:center;margin:18px 4px;color:var(--muted)}
+.signal{display:flex;align-items:center;justify-content:space-between;padding:4px 12px 4px 16px;background:white;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;gap:10px}
+.signal span{color:var(--muted);font-size:.9rem}.signal button{min-height:44px;color:var(--teal)}
+.signal.active{background:#d9f9f1;border-color:#99ddd0}.signal.active span{color:#005746}.signal.active button{color:#8a2026}
+.driverSteps{display:flex;gap:5px;margin:15px 0}
+.driverSteps span{flex:1;border-radius:4px;height:5px;background:#d4dee7}.driverSteps span.lit{background:#009db6}
+.topLine{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-weight:700;gap:8px;color:var(--teal);font-size:.93rem}
+.topLine span:last-child{font-size:.84rem;border:1px solid #b3d2dd;background:#e3faff;padding:4px 10px;border-radius:24px}
+.driverPage .stops{display:grid;grid-template-columns:36px minmax(0,1fr);gap:15px 10px;align-items:start;overflow-wrap:anywhere}
+.driverPage .stops i{width:36px;height:36px;display:grid;place-items:center;background:var(--light);border-radius:50%;color:var(--teal)}
+.driverPage .stops b{display:block;font-size:1.07rem}
+.driverPage .directions{color:var(--teal);border:1px solid #bfced9;border-radius:10px;min-height:46px;margin-top:12px}
+.driverPage .cashLimit{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;background:var(--light);padding:12px;border-radius:10px;margin:12px 0;color:#064d61;gap:5px}
+.cashLimit b{font-size:1.28rem}
+.driverPage .driverItem{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.driverItem .actions{display:flex;gap:8px;margin-top:12px}
+.driverItem button{flex:1;min-height:46px;font-size:.93rem;border:1px solid #b7c8d6;border-radius:9px}
+.driverItem button[aria-pressed=true]{background:#d6f8ed;border-color:#0c8568;color:#015740}
+.driverItem button[data-state=missing][aria-pressed=true]{background:#fff1cf;border-color:#b95600;color:#723703}
+.driverItem small{margin-top:5px}
+.driverPage .ticket{font-size:1.4rem;background:var(--light);padding:12px;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+#driverError{position:sticky;bottom:10px;border-radius:10px;padding:12px 16px;background:#fff1ee;color:#921c14;border:1px solid #e19896;font-weight:700;z-index:3}
+.driverPage .success{display:grid;place-items:center;border-radius:50%;width:62px;height:62px;background:#d4fff5;color:#006455;margin-bottom:18px}
+.driverPage .confirmation{padding:18px 0 0}
+.driverPage .text{min-height:44px}
+#driverModal p{margin-top:12px}
+.driverPage .actionNote{color:var(--muted);font-size:.91rem;margin:10px 0}
+.driverPage .panel strong,.driverPage .panel p{overflow-wrap:anywhere}
+@media(max-width:420px){.driverHead,.driverMain{width:92%}.driverHead{min-height:66px}.driverIntro{padding:21px 16px 25px;min-height:130px}.driverMain{padding-top:14px}.driverPage .driverItem button{padding:6px 2px}}

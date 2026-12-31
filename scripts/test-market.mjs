@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const src=['products','pricing','trade-guide','part-guide','shopping','assign'].map(f=>readFileSync('public/'+f+'.js','utf8')).join('\n');
+const tests=()=>{
+ assert.equal(products.length,bySku.size);
+ assert.equal(products.filter(p=>p.sources.length>1).length,27);
+ for(const item of products){
+  const refs=item.sources;
+  assert.equal(refs.length,new Set(refs.map(x=>x.store)).size);
+  assert(refs.every(x=>x.url.startsWith('https://')&&Number.isInteger(x.cost)&&x.cost>0));
+  assert.equal(item.cost,Math.round(refs.reduce((s,p)=>s+p.cost,0)/refs.length));
+  if(refs.length===1)assert.equal(basis(item),'1 reference price');
+ }
+ const box='box of screws',auto=(name,answers={})=>autoReference(name,{answers},findProducts(name,answers));
+ assert.equal(auto(box),undefined);
+ assert.equal(auto('coarse drywall screws #6 x 1-1/4'),undefined);
+ assert.equal(auto('5 lb box of #6 x 1-1/4 coarse drywall screws'),undefined);
+ assert.equal(auto('box of #6 x 1-1/4 drywall screws'),undefined);
+ assert.equal(auto('box of #6 x 1-1/4 coarse drywall screws').cost,748);
+ assert.equal(auto('1 lb box of #6 x 1-5/8 fine drywall screws').cost,798);
+ assert.equal(auto('box of #6 x 1 inch fine drywall screws').cost,698);
+ assert.equal(auto('box of #10 x 3 deck screws').cost,1374);
+ assert.equal(auto('box of #6 x 2 coarse drywall screws').cost,698);
+ const item=auto(box,{screw:'Drywall',screwSize:'#6 × 1¼″',thread:'Coarse thread'});
+ assert.equal(item.sku,'100152392');
+ assert.equal(basis(item),'Average of 2 stores');
+ assert(!offers(findProducts(box)).includes('Denver True Value'));
+ assert(sources(item).includes('$5.97')&&sources(item).includes('$8.99'));
+ assert.match(matchPrompt(findProducts(box)),/per 1 lb box/);
+ const parts=[{name:box,qty:2,product:item},{name:'deck screws',qty:1,product:bySku.get('196197')}];
+ assert.equal(lineTotal(parts[0]),1496);
+ assert.equal(listTotals(parts).sum,2870);
+ const form={shopStore:'any',branch:'Chosen store'};
+ globalThis.get=k=>form[k];globalThis.$=()=>({checked:false});
+ partsData=()=>parts;
+ assert.equal(shoppingData().pickup,'Any hardware store nearby');
+ form.shopStore='specific';
+ const data=shoppingData();
+ assert.equal(data.pickup,form.branch);
+ assert(!JSON.stringify(driverPayload({...data,type:0})).includes('196197'));
+ assert.equal(driverPayload({...data,type:0}).parts[0].cost,748);
+};
+runInNewContext(src+'\n('+tests.toString()+')()',{assert,setInterval:()=>{},esc:String,loads:[{name:'Small'}]});
+console.log('Market averages, packaging, store independence and driver handoff passed.');
