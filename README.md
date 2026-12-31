@@ -152,3 +152,21 @@ At least one notification provider must be configured. Start with email or enabl
 Only a verified sandbox PaymentIntent with a complete manual-capture authorization becomes a dispatch. Real Stripe keys and live events are rejected. Pro subscriptions and unpaid demo orders do not trigger alerts. Provider states indicate submission/queueing, not delivery; check your provider dashboard for delivery results. Failed or uncertain messages are not blindly retried to avoid duplicate SMS; the order remains in the inbox. If an alert is unconfirmed, check provider logs and the inbox. Order details (pickup, job site, notes) remain behind the driver password; the email contains a material summary and link. Keep the password private and use only dummy order details during the pilot.
 
 `npm run test:dispatch` exercises the server logic with mocked Stripe, Supabase, Resend and Twilio services. Actual provider connectivity requires credentials and an end-to-end test. The existing demo driver GPS and sample order flow are not linked to this test inbox yet.
+
+
+## Customer accounts (Supabase Auth)
+
+Customer account page: `/account.html`. Owner-only customer list: `/owner.html`.
+Passwords are stored exclusively by Supabase Auth; DartRun profiles store normalized unique usernames, email, verification status, customer ID and one saved delivery address. Signed-in orders link to the customer ID verified by Supabase, not a client-supplied ID. Existing orders without a customer ID remain guest/test orders. Order history contains the last 100 authorized, captured or canceled test orders; no unpaid/pending orders appear. This does not activate paid Pro benefits or migrate older browser-only demo runs.
+
+### Activate (one-time setup)
+
+Leave the feature off during setup; guest checkout and driver dispatch remain unchanged.
+
+1. In the **existing DartRun Supabase project**, run the entire `supabase/accounts.sql` migration in SQL Editor. It is additive and transactional, and relies on the existing `dartrun_test_orders` table. Profiles use RLS; customers can only see their own profile/orders and change their own saved address. All owner reads go through the authenticated server endpoint. Supabase Auth's trigger enforces unique case-insensitive usernames (normalized lowercase).
+2. In Supabase Authentication → URL Configuration, set the Site URL to the deployed site origin and allow the exact redirect `https://dartrun.vercel.app/account.html`. Keep email/password signups and **Confirm email** enabled. Sign-up sends Supabase's confirmation email; this pilot's authentication mail is separate from dispatch emails. Supabase's default email service has rate/recipient restrictions: configure authorized custom SMTP for production customer signups (the existing order alerts remain on Resend).
+3. In Vercel, confirm one of the **publishable** or legacy anonymous variables is present: `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The Supabase integration commonly creates one of these. Existing URL and server key remain server-side. Never use the secret/service-role key as the publishable key.
+4. Set a new Vercel production variable `DARTRUN_OWNER_PASSWORD` to a long random password (20+ characters and **different** from the driver password). This owner-only password unlocks customer management; it is never stored in the browser or database.
+5. Set `DARTRUN_ACCOUNTS=1` and redeploy. Keep `DARTRUN_DISPATCH=1` and Stripe in sandbox mode.
+
+Test: create a customer, confirm email, sign in using the username, save an address, and place a new Stripe test order. Check the existing driver inbox/email and customer order history. Create a separate account and verify neither can see the other's order. Use the owner page with the distinct owner password to view customers. The pilot does not yet implement password recovery, active Pro subscription entitlements, account deletion or multiple saved addresses. Review production auth delivery and abuse controls before opening customer registration publicly.

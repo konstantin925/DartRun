@@ -9,15 +9,22 @@ async function stripeCall(body){
  const j=await r.json().catch(()=>({error:'Stripe test service is not available on this deployment.'}));
  if(!r.ok)throw Error(j.error||'Unable to reach test checkout.');return j
 }
+async function paymentCustomer(){
+ const r=await fetch('/api/accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'identity'}),cache:'no-store'});
+ const j=await r.json().catch(()=>({error:'Customer account service unavailable.'}));
+ if(!r.ok)throw Error(j.error||'Please sign in again.');
+ return j.customer?.id||null;
+}
 function stripeOrder(r){return {type:r.type,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{pickup:r.pickup,site:r.site,notes:r.notes,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
 async function startStripe(kind,order,confirmedTotal,button){
  button.disabled=true;
  try{
+  const account=await paymentCustomer();
   const key=kind==='pro'?'pro':Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(order)))),x=>x.toString(16).padStart(2,'0')).join('');
   const records=paymentTests();
   // Reuse the token on retries, including a network failure after Stripe created the session.
-  let record=records.find(x=>x.key===key&&['creating','open'].includes(x.state));
-  if(!record){record={kind,key,token:newPaymentToken(),state:'creating',at:Date.now()};records.unshift(record);savePaymentTests(records)}
+  let record=records.find(x=>(x.account??null)===account&&x.key===key&&['creating','open'].includes(x.state));
+  if(!record){record={kind,key,account,token:newPaymentToken(),state:'creating',at:Date.now()};records.unshift(record);savePaymentTests(records)}
   const s=await stripeCall({act:'create',kind,order,confirmedTotal,token:record.token});
   Object.assign(record,{id:s.id,state:'open'});savePaymentTests(records);
   location.assign(s.url)
@@ -34,6 +41,7 @@ async function attachStripeCheckout(r){
 }
 async function refreshStripe(record){
  if(!record.id)return;
+ const account=await paymentCustomer();if((record.account??null)!==account)throw Error('Sign in to the account that placed this order.');
  const status=await stripeCall({act:'status',id:record.id,token:record.token});
  const items=paymentTests(),entry=items.find(x=>x.token===record.token);
  if(entry){entry.state=status.status;entry.result=status;savePaymentTests(items)}
@@ -47,8 +55,9 @@ function stripeDescription(r){
  if(s.status==='succeeded')return 'Captured '+dollars(s.captured)+' (test)';
  return 'Payment status: '+s.status
 }
-function showStripeTests(){
- const records=paymentTests();
+async function showStripeTests(){
+ let account;try{account=await paymentCustomer()}catch(e){notify(e.message);return}
+ const records=paymentTests().filter(r=>(r.account??null)===account);
  popup('Stripe test payments', '<p class="muted">Stripe test activity only. Test orders may notify the driver when dispatch is configured. No real deliveries or Pro benefits are activated. Use the Stripe test dashboard to verify receipts, capture or cancel authorizations.</p>'+
  records.filter(r=>r.id).map((r,i)=>'<div class="rule"><b>'+ (r.kind==='pro'?'DartRun Pro':'Delivery authorization')+'</b><p>'+esc(stripeDescription(r))+'</p><button class="text" type="button" data-stripe-refresh="'+i+'">Refresh status</button></div>').join('')+
  '<button type="button" class="primary wide" id="stripePro">Try Pro · $49.99/month</button>');
@@ -64,4 +73,5 @@ async function stripeReturn(){
  if(!record){notify('Checkout reference not found in this browser. Verify in Stripe.');return}
  try{await refreshStripe(record);showStripeTests()}catch(e){notify(e.message);showStripeTests()}
 }
+
 

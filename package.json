@@ -8,6 +8,7 @@
     "dev": "node scripts/preview.mjs",
     "build:vercel": "node scripts/validate-vercel.mjs",
     "test:payments": "node scripts/test-payments.mjs",
-    "test:dispatch": "node scripts/test-dispatch.mjs"
+    "test:dispatch": "node scripts/test-dispatch.mjs",
+    "test:accounts": "node scripts/test-accounts.mjs"
   }
 }

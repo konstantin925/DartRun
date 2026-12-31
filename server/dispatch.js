@@ -49,14 +49,14 @@ async function db(env,fetcher,query,method='GET',body,prefer){
 }
 const one=async(env,f,id)=> (await db(env,f,'id=eq.'+id+'&limit=1'))[0];
 const patch=(env,f,id,condition,fields)=>db(env,f,'id=eq.'+id+condition,'PATCH',fields,'return=representation');
-export async function prepareDispatch(env,fetcher,id,order,q){
+export async function prepareDispatch(env,fetcher,id,order,q,customerId=null){
  ready(env);
  const details=dispatchDetails(order);
- await db(env,fetcher,'on_conflict=id','POST',{id,details,service:q.service,material_limit:q.limit},'resolution=ignore-duplicates,return=minimal');
+ await db(env,fetcher,'on_conflict=id','POST',{id,details,service:q.service,material_limit:q.limit,...(customerId?{customer_id:customerId}:{})},'resolution=ignore-duplicates,return=minimal');
  const saved=await one(env,fetcher,id);
  // JSONB object keys may be returned in a different order. Compare canonical recursively.
  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
- if(!saved||saved.service!==q.service||saved.material_limit!==q.limit||JSON.stringify(canonical(saved.details))!==JSON.stringify(canonical(details)))throw fail('Order changed. Start a new checkout.',409);
+ if(!saved||(saved.customer_id??null)!==customerId||saved.service!==q.service||saved.material_limit!==q.limit||JSON.stringify(canonical(saved.details))!==JSON.stringify(canonical(details)))throw fail('Order changed. Start a new checkout.',409);
 }
 export function verifyStripeSignature(raw,header,secret,now=Date.now()){
  if(!secret||typeof header!=='string')return false;
@@ -143,3 +143,4 @@ export async function handleDispatch(req,env=process.env,f=fetch){
   throw fail('Unknown action.');
  }catch(e){return reply({error:e.status?e.message:'Driver inbox unavailable.'},e.status||503)}
 }
+

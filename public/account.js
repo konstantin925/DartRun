@@ -1,0 +1,41 @@
+'use strict';
+const el=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const usd=n=>'$'+(n/100).toFixed(2);
+let current=null,busy=false;
+const message=(text='')=>{el('message').textContent=text;el('message').hidden=!text};
+async function api(act,data={}){
+ const r=await fetch('/api/accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,...data}),cache:'no-store'});
+ const j=await r.json().catch(()=>({error:'Customer account service unavailable.'}));
+ if(!r.ok)throw Object.assign(new Error(j.error||'Unable to complete request.'),{status:r.status});
+ return j;
+}
+function mode(signup){el('loginForm').hidden=signup;el('signupForm').hidden=!signup;el('loginTab').setAttribute('aria-pressed',String(!signup));el('signupTab').setAttribute('aria-pressed',String(signup));}
+function signedOut(){current=null;el('dashboard').hidden=true;el('auth').hidden=false;el('logout').hidden=true;el('accountTitle').textContent='Welcome to DartRun';el('orders').replaceChildren();el('profileName').textContent='';el('profileEmail').textContent='';el('address').value='';}
+function profile(customer){current=customer;el('auth').hidden=true;el('dashboard').hidden=false;el('logout').hidden=false;el('accountTitle').textContent='My account';el('profileName').textContent=customer.username;el('profileEmail').textContent=customer.email;el('address').value=customer.saved_address||'';}
+function orders(items){
+ const field=(label,v)=>v?'<div><dt>'+esc(label)+'</dt><dd>'+esc(v)+'</dd></div>':'';
+ el('orders').innerHTML=items.length?items.map(o=>{
+ const d=o.details||{},state=o.payment_state==='authorized'?(o.accepted_at?'Accepted':'Authorized'):o.payment_state==='captured'?'Captured (test)':'Canceled';
+ return '<article class="account-order"><div class="order-top"><div><strong>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><div><small>'+esc(new Date(o.created_at).toLocaleString())+'</small></div></div><span class="order-status">'+state+'</span></div><b>'+(d.shop?'Shop for materials':'Pick up order')+'</b><dl>'+field('Pickup',d.pickup)+field('Delivery',d.site)+field('Requested time',d.when)+field('Items',d.items)+'</dl>'+
+ (d.parts?.length?'<ul>'+d.parts.map(p=>'<li>'+esc(p.qty)+' × '+esc(p.name)+'</li>').join('')+'</ul>':'')+'<div class="order-total"><span>Original authorization (test)</span><strong>'+usd(o.service+o.material_limit)+'</strong></div></article>'
+ }).join(''):'<p class="panel muted">No authorized orders yet. Start a new delivery while signed in.</p>';
+}
+async function task(button,fn){if(busy)return;busy=true;if(button)button.disabled=true;message();try{await fn()}catch(e){if(e.status===401&&current)signedOut();message(e.message)}finally{busy=false;if(button)button.disabled=false}}
+async function loadHistory(){const r=await api('history');profile(r.customer);orders(r.orders)}
+el('loginTab').onclick=()=>{mode(false);message()};
+el('signupTab').onclick=()=>{mode(true);message()};
+el('loginForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('password').value;el('password').value='';const r=await api('login',{login:el('login').value,password});profile(r.customer);await loadHistory()})};
+el('signupForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('newPassword').value;el('newPassword').value='';const r=await api('signup',{username:el('username').value,email:el('email').value,password});el('login').value=el('username').value;mode(false);message(r.message)})};
+el('addressForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const r=await api('save-address',{address:el('address').value});profile(r.customer);message('Saved delivery address updated.')})};
+el('refresh').onclick=e=>task(e.currentTarget,loadHistory);
+el('logout').onclick=e=>task(e.currentTarget,async()=>{await api('logout');signedOut();el('password').value='';message('Signed out.')});
+(async()=>{
+ // Supabase may redirect with an implicit token in the fragment after confirmation.
+ // Never persist or use that browser token; the customer signs in normally.
+ const confirm=location.hash.includes('access_token=')||location.hash.includes('type=signup');
+ if(location.hash)history.replaceState(null,'',location.pathname);
+ try{const r=await api('identity');if(!r.enabled){signedOut();el('auth').hidden=true;message('Customer accounts are not enabled yet. You can still order as a guest.');return}
+ if(r.customer){profile(r.customer);await loadHistory()}else{signedOut();if(confirm)message('Email confirmation complete. Sign in to continue.')}}
+ catch(e){signedOut();message(e.message)}
+})();

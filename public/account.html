@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000943"><title>DartRun | Customer Account</title>
+<link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="accounts.css">
+<script defer src="account.js"></script>
+</head><body>
+<header><div class="wrap account-head"><a href="/" class="brand" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a><a href="/" class="back-link">New delivery</a></div></header>
+<main class="account-main">
+<div class="account-title"><div><p class="overline">Customer account</p><h1 id="accountTitle">Welcome to DartRun</h1></div><button id="logout" class="text" hidden>Sign out</button></div>
+<p class="account-message" id="message" role="status" hidden></p>
+<section class="panel account-auth" id="auth" hidden>
+<div class="account-tabs" role="group" aria-label="Account action"><button id="loginTab" type="button" aria-pressed="true">Sign in</button><button id="signupTab" type="button" aria-pressed="false">Create account</button></div>
+<form id="loginForm" class="account-form">
+<label for="login">Username or email</label><input id="login" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="72">
+<button class="primary wide" type="submit">Sign in</button>
+</form>
+<form id="signupForm" class="account-form" hidden>
+<label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,29}"><small>3–30 letters, numbers, dots, hyphens or underscores.</small>
+<label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">
+<label for="newPassword">Password</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72"><small>At least 8 characters.</small>
+<button class="primary wide" type="submit">Create account</button>
+</form>
+<p class="muted guest-link"><a href="/">Continue as a guest</a></p>
+</section>
+<section id="dashboard" hidden>
+<div class="panel profile-card">
+<div class="account-title"><div><h2 id="profileName"></h2><p id="profileEmail" class="muted"></p></div><a class="primary" href="/">New delivery</a></div>
+<form id="addressForm" class="account-form"><label for="address">Saved delivery address</label><input id="address" placeholder="Job site or business address" maxlength="150" autocomplete="street-address"><button type="submit" class="secondary">Save address</button></form>
+</div>
+<div class="account-title history-title"><h2>Order history</h2><button type="button" class="text" id="refresh">Refresh</button></div>
+<p class="muted">Authorized test orders placed while signed in.</p>
+<div id="orders" class="account-list"></div>
+</section>
+</main></body></html>

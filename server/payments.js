@@ -1,5 +1,6 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {dispatchEnabled,prepareDispatch} from './dispatch.js';
+import {checkoutCustomer} from './accounts.js';
 import catalog from './catalog.json' with {type:'json'};
 
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
@@ -74,9 +75,11 @@ export async function handlePayments(req,env=process.env,fetcher=fetch){
    const q=b.kind==='order'?quote(b.order):null;
    // Prevent a catalog or fee change from silently increasing the amount the customer reviewed.
    if(q&&b.confirmedTotal!==q.total)throw fail('The estimate changed. Review the new authorization.');
+   const customer=await checkoutCustomer(req,env,fetcher);
    const dispatch=q&&dispatchEnabled(env);
-   if(dispatch)await prepareDispatch(env,fetcher,hash(b.token),b.order,q);
-   const metadata={...(dispatch?{dispatch:'1'}:{}),purpose:PURPOSE,owner:hash(b.token),kind:b.kind,...(q?{service:q.service,limit:q.limit}: {})};
+   if(q&&customer&&!dispatch)throw fail('Customer order storage is unavailable. Try again later.',503);
+   if(dispatch)await prepareDispatch(env,fetcher,hash(b.token),b.order,q,customer);
+   const metadata={...(dispatch?{dispatch:'1'}:{}),...(customer?{customer}:{}),purpose:PURPOSE,owner:hash(b.token),kind:b.kind,...(q?{service:q.service,limit:q.limit}: {})};
    const form=new URLSearchParams({mode:q?'payment':'subscription',success_url:origin+'/?stripe_session={CHECKOUT_SESSION_ID}#runs',cancel_url:origin+'/?stripe_cancel=1#runs','payment_method_types[0]':'card','adaptive_pricing[enabled]':'false'});
    meta(form,'metadata',metadata);
    if(q){
@@ -95,6 +98,7 @@ export async function handlePayments(req,env=process.env,fetcher=fetch){
    const s=await call('checkout/sessions/'+b.id+'?expand[]=payment_intent&expand[]=subscription');
    const m=s.metadata||{};
    if(s.livemode!==false||m.purpose!==PURPOSE||!matching(m.owner,hash(b.token)))throw fail('Checkout not found.',404);
+   if(m.customer&&m.customer!==await checkoutCustomer(req,env,fetcher))throw fail('Checkout not found.',404);
    if(m.kind==='pro'){
     const sub=s.subscription;
     return reply({kind:'pro',status:s.status==='complete'&&s.payment_status==='paid'&&sub?.status==='active'?'active':(sub?.status||s.status),amount:4999});
@@ -124,4 +128,5 @@ export async function handlePayments(req,env=process.env,fetcher=fetch){
   throw fail('Unknown payment action.');
  }catch(e){return reply({error:e.status?e.message:'Payment service unavailable. No payment confirmation was recorded.'},e.status||503)}
 }
+
 

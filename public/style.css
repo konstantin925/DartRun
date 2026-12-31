@@ -463,3 +463,8 @@ dialog:has(.catalog),dialog:has(#specForm){width:min(94%,575px)}
 @keyframes checkoutPress{0%,100%{transform:scale(1)}38%{transform:scale(.965)}}
 @keyframes cartRoll{0%,100%{transform:none}30%{transform:translateX(-6px) rotate(-12deg)}75%{transform:translateX(5px) rotate(4deg)}}
 @keyframes deadlineEnter{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+
+/* Keep account navigation readable without changing the existing header rows. */
+@media(max-width:760px){.head nav:has(.accountNav){gap:0 4px}.head nav .accountNav{flex:1;white-space:nowrap}.head nav a:last-child{flex:1}}
+@media(max-width:390px){.head nav:has(.accountNav) a{font-size:.72rem}.head nav:has(.accountNav){gap:0 2px}}
