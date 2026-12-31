@@ -49,7 +49,7 @@ h3,.name{font-weight:700;font-size:1.22rem;line-height:1.26;letter-spacing:-.03e
 .choice{display:flex;flex-direction:column;text-align:left;align-items:stretch;padding:18px 23px 21px;transition:box-shadow .16s,transform .16s,border-color .16s;gap:0}
 .choice:hover{transform:translateY(-3px);border-color:#00b8cc;box-shadow:0 7px 16px #02123614}
 .choice:active{transform:translateY(0)}
-.loadArt{display:block;flex:none;width:clamp(112px,10vw,140px);aspect-ratio:1;background:url(media/dart-tiers.webp) left center / 300% 100% no-repeat;align-self:center}
+.loadArt{display:block;flex:none;width:clamp(112px,10vw,140px);aspect-ratio:1;background:url(media/dart-motion-tiers.webp) left center / 300% 100% no-repeat;align-self:center}
 .load1{background-position:center}.load2{background-position:right center}
 .choice .loadArt{margin:-6px auto 4px}
 .choice .name{font-size:1.39rem;display:block}.desc,small,.muted,.quiet{color:var(--muted);font-weight:400}
@@ -510,3 +510,61 @@ dialog:has(.catalog),dialog:has(#specForm){width:min(94%,575px)}
 /* The longer tier name wraps naturally instead of pushing the price or button off-screen. */
 .choiceText{min-width:0}.choice .name{overflow-wrap:normal;line-height:1.2}.choice .desc{line-height:1.35}
 @media(max-width:380px){.choice .name{font-size:.97rem}.choice .desc{font-size:.78rem}.choice .loadArt{max-width:70px}}
+
+/* Motion / Speed — the approved vertical selection card, with live buttons. */
+#choices{
+ display:flex;flex-direction:column;gap:0;width:min(100%,640px);margin:0 auto;
+ padding:0 20px;border:1px solid #d8e2e9;border-radius:20px;
+ background:#fff;box-shadow:0 6px 22px #0b244510;overflow:hidden;
+}
+#choices .choice{
+ width:100%;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+ align-items:center;gap:18px;min-height:135px;padding:5px 20px;
+ border:0;border-radius:0;box-shadow:none;background:#fff;
+ text-align:left;transition:background .16s ease;
+}
+#choices .choice+.choice{border-top:1px solid #deeaef}
+#choices .choice:hover{transform:none;box-shadow:none;background:#f6fdfe}
+#choices .choice:active{transform:none;background:#ebfbfd}
+#choices .choice:focus-visible{outline-offset:-5px;border-radius:10px}
+#choices .choice .loadArt{
+ width:clamp(110px,22vw,154px);max-width:100%;aspect-ratio:1;
+ margin:0 auto;align-self:center;justify-self:center;flex:none;
+}
+#choices .choiceText{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;justify-content:center}
+#choices .choice .name{
+ display:block;color:#07142d;font-family:Inter,Arial,sans-serif;
+ font-weight:900;font-size:clamp(1.55rem,3vw,2.1rem);
+ letter-spacing:-.045em;line-height:1.02;text-transform:uppercase;
+}
+#choices .choice[data-type="2"] .name{max-width:11ch}
+#choices .motion-price{
+ width:min(100%,194px);display:flex;align-items:center;justify-content:space-between;
+ gap:16px;padding:4px 20px 5px;min-height:55px;border-radius:999px;
+ background:#04dff2;color:#06152d;
+}
+#choices .motion-price strong{font-size:clamp(1.6rem,3.8vw,2.1rem);font-weight:900;line-height:1.12;letter-spacing:-.04em}
+#choices .motion-arrow{display:block;width:11px;height:11px;flex:none;border-top:3px solid currentColor;border-right:3px solid currentColor;transform:rotate(45deg);margin-right:2px}
+#choices .choice:hover .motion-price{background:#00cddd}
+.sizeHeading{width:min(100%,640px);margin-inline:auto}
+.loadArt{position:relative;isolation:isolate}
+/* The bucket uses the actual DartRun bird from the original brand artwork.
+   Crop via CSS so the logo remains sourced directly from the site's official asset. */
+.loadArt.load2::before{content:"";position:absolute;left:36.6%;top:57.2%;width:36%;height:21.8%;background:#001c3c;border-radius:12%;box-shadow:0 0 3px 1px #001c3c}
+.loadArt.load2::after{content:"";position:absolute;left:38.7%;top:60.5%;width:32%;aspect-ratio:2.14;background:url(media/dartrun.webp) 55% 25.7% / 172% auto no-repeat;mix-blend-mode:lighten}
+@media(max-width:540px){
+ #choices{padding:0 11px;border-radius:17px}
+ #choices .choice{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;min-height:112px;padding:4px 5px}
+ #choices .choice .loadArt{width:min(100%,122px);max-width:122px}
+ #choices .choiceText{gap:6px}
+ #choices .choice .name{font-size:clamp(1.15rem,5.3vw,1.55rem)}
+ #choices .motion-price{min-height:43px;width:min(100%,151px);padding:4px 14px;gap:8px}
+ #choices .motion-price strong{font-size:clamp(1.35rem,6vw,1.75rem)}
+ #choices .motion-arrow{width:9px;height:9px;border-width:2.5px}
+}
+@media(max-width:350px){
+ #choices .choice{gap:4px;padding-inline:2px}
+ #choices{padding-inline:8px}
+ #choices .choice .name{font-size:1.1rem}
+ #choices .motion-price{padding-inline:11px}
+}
