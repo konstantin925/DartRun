@@ -465,6 +465,44 @@ dialog:has(.catalog),dialog:has(#specForm){width:min(94%,575px)}
 @keyframes deadlineEnter{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 
-/* Keep account navigation readable without changing the existing header rows. */
-@media(max-width:760px){.head nav:has(.accountNav){gap:0 4px}.head nav .accountNav{flex:1;white-space:nowrap}.head nav a:last-child{flex:1}}
-@media(max-width:390px){.head nav:has(.accountNav) a{font-size:.72rem}.head nav:has(.accountNav){gap:0 2px}}
+/* Calm, customer-first header. Secondary actions stay in a single disclosure. */
+.head{min-height:76px;grid-template-columns:auto minmax(0,1fr) auto;column-gap:clamp(16px,3vw,48px);position:relative;z-index:5}
+.head .brand{width:112px}
+.head .main-nav{flex-wrap:nowrap;justify-content:center;gap:clamp(18px,3vw,42px)}
+.head .main-nav a{font-size:.95rem;flex:0 0 auto;min-height:48px;gap:7px}
+.head-actions{display:flex;align-items:center;gap:10px;justify-self:end}
+.head-actions>.accountNav,.head-more>summary{min-height:44px;padding:0 12px;border-radius:8px;display:flex;align-items:center;gap:8px;white-space:nowrap;color:#f1f4ff;font-size:.93rem;font-weight:700;cursor:pointer}
+.head-actions>.accountNav:hover,.head-more>summary:hover,.head-more[open]>summary{color:var(--cyan);background:#ffffff0d}
+.head-more{position:relative}
+.head-more>summary{list-style:none}
+.head-more>summary::-webkit-details-marker{display:none}
+.head-more>summary:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.menu-chevron{display:block;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 2px 4px}
+.head-more[open] .menu-chevron{transform:rotate(225deg);margin-bottom:0}
+.head-menu{position:absolute;z-index:20;top:calc(100% + 8px);right:0;width:min(265px,88vw);background:white;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:7px;box-shadow:0 14px 38px #0004}
+.head-menu a,.head-menu button{width:100%;justify-content:flex-start;min-height:44px;padding:10px 12px;gap:10px;font-size:.88rem;white-space:normal;text-align:left;border-radius:7px}
+.head-menu a:hover,.head-menu button:hover{background:var(--light);color:var(--teal)}
+.head-menu a:focus-visible,.head-menu button:focus-visible{outline-color:#1586d0;outline-offset:-2px}
+.menu-separator{height:1px;background:var(--line);margin:6px}
+.menu-location{display:flex;align-items:center;gap:7px;padding:10px 12px 7px;color:var(--muted);font-size:.78rem}
+.menu-location i{color:var(--teal)}
+@media(max-width:850px){
+ .head{column-gap:12px}
+ .head .main-nav{gap:16px}
+ .head .brand{width:96px}
+ .head-actions{gap:2px}
+ .head-actions>.accountNav,.head-more>summary{padding-inline:10px}
+}
+@media(max-width:760px){
+ .head{grid-template-columns:auto minmax(0,1fr);gap:0 8px;padding-top:4px}
+ .head .brand{width:94px}
+ .head-actions{grid-column:2;grid-row:1}
+ .head .main-nav{grid-column:1/-1;grid-row:2;gap:3px;justify-content:space-between}
+ .head .main-nav a{flex:1;font-size:.88rem;min-height:46px;gap:5px}
+}
+@media(max-width:380px){
+ .head .brand{width:82px}
+ .head .main-nav a{font-size:.77rem;gap:4px}
+ .head .main-nav a svg{width:15px}
+ .head-actions>.accountNav,.head-more>summary{font-size:.84rem;padding-inline:8px}
+}
