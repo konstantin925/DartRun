@@ -33,9 +33,33 @@ async function startStripe(kind,order,confirmedTotal,button,expectedAccount=null
  }catch(e){notify(e.message);button.disabled=false}
 }
 async function attachStripeCheckout(r){
- const section=$('#stripeCheckout');if(!section)return;
+ const root=$('#stripeCheckout');if(!root)return;
+ const o=stripeOrder(r);
+ const missing=o.shop?o.parts.map((p,i)=>p.sku?null:i).filter(i=>i!==null):[];
+ if(!missing.length)return quoteStripe(r,o,root);
+ root.innerHTML='<div class="rule"><b>Estimate unlisted items</b><p>Enter the price of one item before tax. We’ll multiply by quantity and include a 15% allowance for tax and price changes.</p>'+
+ missing.map(i=>'<label>'+esc(o.details.parts[i].name)+' × '+o.parts[i].qty+' · Price each ($)<input inputmode="decimal" type="text" maxlength="7" placeholder="0.00" autocomplete="off"></label>').join('')+
+ '</div><div role="status"></div>';
+ const inputs=Array.from(root.querySelectorAll('input')),status=root.querySelector('[role=status]');
+ let pending;
+ function update(){
+  clearTimeout(pending);
+  status.innerHTML='<button type="button" class="primary wide" disabled>Authorize payment</button>';
+  const values=inputs.map(input=>input.value.trim());
+  if(values.some(v=>!/^\\d{1,4}(?:\\.\\d{1,2})?$/.test(v)||Number(v)<=0)){
+   status.insertAdjacentHTML('afterbegin','<small>Enter a positive price for each item to see your authorization total.</small>');return;
+  }
+  missing.forEach((i,j)=>o.parts[i].unitEstimate=Math.round(Number(values[j])*100));
+  const box=document.createElement('div');box.textContent='Calculating authorization…';status.replaceChildren(box);
+  pending=setTimeout(()=>quoteStripe(r,o,box),300);
+ }
+ root.oninput=update;
+ root.onkeydown=e=>{if(e.key==='Enter'&&inputs.includes(e.target))e.preventDefault()};
+ update();
+}
+async function quoteStripe(r,o,section){
  try{
-  const o=stripeOrder(r),q=await stripeCall({act:'quote',order:{type:o.type,load:o.load,shop:o.shop,asap:o.asap,parts:o.parts}});
+  const q=await stripeCall({act:'quote',order:{type:o.type,load:o.load,shop:o.shop,asap:o.asap,parts:o.parts}});
   if(!section.isConnected)return;
   if(q.tier!==r.type||q.service!==r.fee*100||q.load.count!==r.load.count)throw Error('Your delivery tier or price has changed. Edit the order and review the corrected total before authorizing.');
   section.innerHTML='<div class="rule"><b>Stripe test checkout</b><p>No real money or deliveries. If driver alerts are enabled, this authorization creates a test dispatch. '+(r.returnType?'One delivery fee. Any merchandise refund or difference is settled with the store.':q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
