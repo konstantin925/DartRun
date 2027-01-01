@@ -185,3 +185,5 @@ for(const item of products){
  // Round once per selling unit so the displayed price times quantity equals the line total.
  item.cost=Math.round(item.sources.reduce((sum,p)=>sum+p.cost,0)/item.sources.length);
 }
+
+products.push({"sku":"339206615","model":"PSK1212SB","group":"Tools","store":"Home Depot","name":"RYOBI ONE+ 18V Lithium Starter Kit, 2.0 Ah and 4.0 Ah batteries with charger (PSK1212SB)","searchName":"RYOBI ONE+ 18V Lithium Starter Kit with (1) 2.0 Ah Battery, (1) 4.0 Ah Battery, and Charger","unit":"starter kit","cost":22800,"url":"https://www.homedepot.com/p/339206615","basis":"Home Depot listing","priceDate":"Jan 1, 2027","sources":[{"store":"Home Depot","cost":22800,"url":"https://www.homedepot.com/p/339206615"}]});
