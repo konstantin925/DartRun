@@ -18,11 +18,11 @@ function orders(items){
  accountMaps.forEach(m=>m.remove());accountMaps.clear();
  const field=(label,v)=>v?'<div><dt>'+esc(label)+'</dt><dd>'+esc(v)+'</dd></div>':'';
  el('orders').innerHTML=items.length?items.map(o=>{
- const d=o.details||{},state=o.payment_state==='authorized'?(o.driver_status==='delivered'?'Delivered':o.driver_status==='enroute'?'On the way':o.accepted_at?'Driver accepted':'Authorized'):o.payment_state==='captured'?'Captured (test)':'Canceled';
+ const d=o.details||{},state=o.payment_state==='canceled'?'Canceled':o.accepted_at?progress(o).label:o.payment_state==='captured'?'Captured':'Authorized';
  const live=o.payment_state==='authorized'&&!!o.accepted_at&&o.driver_status!=='delivered';
  return '<article class="account-order"><div class="order-top"><div><strong>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><div><small>'+esc(new Date(o.created_at).toLocaleString())+'</small></div></div><span class="order-status">'+state+'</span></div><b>'+(d.returnType==='exchange'?'Return &amp; exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up order')+'</b><dl>'+field('Delivery tier',tierLabel(d.type))+field('Load',tierLoadLabel(d.load))+(d.returnType?field('Collect from job site',d.site)+field('Pickup notes',d.notes)+field('Return items',d.items)+field('Receipt / RMA',d.ticket)+field('Return to store',d.pickup)+(d.returnType==='exchange'?field('Replacement for same job site',d.correctItem)+field('Replacement pickup',d.exchangeRef||'Even exchange'):'')+field('Requested time',d.when):field('Pickup',d.pickup)+field('Delivery',d.site)+field('Requested time',d.when)+field('Items',d.items))+'</dl>'+
  (d.parts?.length?'<ul>'+d.parts.map(p=>'<li>'+esc(p.qty)+' × '+esc(p.name)+'</li>').join('')+'</ul>':'')+'<div class="order-total"><span>Original authorization (test)</span><strong>'+usd(o.service+o.material_limit)+'</strong></div>'+
- (live?'<section class="account-live"><strong>Live delivery</strong><p data-track-status="'+esc(o.id)+'">Waiting for the driver’s first location update.</p><div class="account-live-map" id="customer-map-'+esc(o.id)+'" aria-label="Driver location map"></div><small data-track-time="'+esc(o.id)+'">Updates arrive about once a minute while the driver is sharing location.</small></section>':'')+'</article>'
+ (o.accepted_at&&o.payment_state!=='canceled'?progress(o).html:'')+(live?'<section class="account-live"><strong>Live delivery</strong><p data-track-status="'+esc(o.id)+'">Waiting for the driver’s first location update.</p><div class="account-live-map" id="customer-map-'+esc(o.id)+'" aria-label="Driver location map"></div><small data-track-time="'+esc(o.id)+'">Updates arrive about once a minute while the driver is sharing location.</small></section>':'')+'</article>'
  }).join(''):'<p class="panel muted">No authorized orders yet. Start a new delivery while signed in.</p>';
  items.filter(o=>o.payment_state==='authorized'&&o.accepted_at&&o.driver_status!=='delivered').forEach(o=>mountCustomerMap(o));
 }
@@ -39,7 +39,7 @@ async function mountCustomerMap(o){
  const id='customer-map-'+o.id,node=document.getElementById(id);if(!node||!window.L)return;
  const driver=o.driver_lat!==null&&o.driver_lat!==undefined&&o.driver_lng!==null&&o.driver_lng!==undefined&&Number.isFinite(Number(o.driver_lat))&&Number.isFinite(Number(o.driver_lng))?[Number(o.driver_lat),Number(o.driver_lng)]:null;
  const site=await geocodeCustomerSite(o.details?.site||'');
- if(!document.getElementById(id))return;
+ if(!node.isConnected)return;
  const center=driver||site||[39.7392,-104.9903];
  const map=L.map(node,{zoomControl:true,scrollWheelZoom:false}).setView(center,driver&&site?12:13);
  L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'USGS · The National Map'}).addTo(map);
@@ -49,7 +49,7 @@ async function mountCustomerMap(o){
  accountMaps.set(id,map);
  const status=document.querySelector('[data-track-status="'+CSS.escape(o.id)+'"]');
  const time=document.querySelector('[data-track-time="'+CSS.escape(o.id)+'"]');
- if(status)status.textContent=driver?'Driver is on the way. The map shows the latest shared location.':'Driver accepted the run. Waiting for the first location update.';
+ if(status)status.textContent=driver?'Latest shared driver location.':'Driver accepted the run. Waiting for the first location update.';
  if(time&&o.driver_location_at){
   const age=Math.max(0,Math.floor((Date.now()-Date.parse(o.driver_location_at))/60000));
   time.textContent='Last location update '+(age<1?'just now':age+' min ago')+(o.driver_accuracy_m?' · accuracy ±'+Math.round(o.driver_accuracy_m)+' m':'')+'.';
@@ -134,4 +134,33 @@ el('joinPro').onclick=()=>{
  if(current?.id)startStripe('pro',null,null,el('joinPro'),current.id);
 };
 
-setInterval(()=>{if(current&&!document.hidden)loadHistory().catch(()=>{})},60000);
+let snapshot='';
+async function syncRun(){
+ if(!current||busy||trackingBusy||document.hidden)return;
+ const before=current;
+ trackingBusy=true;
+ try{
+  const r=await api('history');
+  if(current!==before||busy)return;
+  if(r.customer.id!==before.id)return signedOut();
+  const next=JSON.stringify(r.orders);
+  if(next!==snapshot){orders(r.orders);snapshot=next}
+ }catch(e){if(e.status===401)signedOut();else message('Tracking paused. Retrying shortly.')}
+ finally{trackingBusy=false}
+}
+setInterval(syncRun,15000);
+document.addEventListener('visibilitychange',syncRun);
+
+function progress(o){
+ const d=o.details||{}, times=[o.accepted_at,o.store_departure_at,o.store_arrival_at,o.site_departure_at,o.completed_at];
+ const labels=['Order received','Going to store',d.shop?'At store · Shopping':'Arrived at store','Heading to job site','Completed'];
+ if(d.returnType)labels.splice(1,3,'Going to job site','Collecting return',d.correctItem?'Store exchange & redelivery':'Heading to store');
+ const n=o.driver_status==='delivered'?5:times.filter(Boolean).length;
+ const html='<ol aria-label="Run progress" style="background:#102440;color:white;border-radius:16px;padding:12px 16px;list-style:none;margin:14px 0">'+labels.map((label,i)=>{
+ const color=i<n?'#25e0e4':'#8194ae';
+ return '<li style="position:relative;display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;color:'+(i<n?'white':'#bac8dc')+'">'+
+ (i<4?'<span style="position:absolute;left:10px;top:50%;height:100%;width:4px;background:'+(i+1<n?color:'#536680')+'"></span>':'')+
+ '<span style="position:relative;box-sizing:border-box;border:3px solid '+color+';background:'+(i<n?color:'#102440')+';color:#09223e;border-radius:50%;width:24px;height:24px;flex:none;display:grid;place-items:center;font-weight:bold">'+(i<n?'✓':'')+'</span><span>'+esc(label)+'</span><small style="margin-left:auto;color:'+color+'">'+(times[i]?esc(new Date(times[i]).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})):'')+'</small></li>'
+ }).join('')+'</ol>';
+ return {n,html,label:labels[n-1]||'Awaiting driver'};
+}
