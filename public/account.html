@@ -3,12 +3,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000943"><title>DartRun | Customer Account</title>
 <link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="accounts.css">
-<script defer src="tiers.js"></script><script defer src="account.js"></script>
+<script defer src="tiers.js"></script><script defer src="account.js?v=recover1"></script>
 </head><body>
 <header><div class="wrap account-head"><a href="/" class="brand" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a><a href="/" class="back-link">New delivery</a></div></header>
 <main class="account-main">
 <div class="account-title"><div><p class="overline">Customer account</p><h1 id="accountTitle">Welcome to DartRun</h1></div><button id="logout" class="text" hidden>Sign out</button></div>
 <p class="account-message" id="message" role="status" hidden></p>
+<section class="panel account-auth" id="recovery" hidden>
+<form class="account-form" id="forgotForm" hidden>
+<label for="forgotEmail">Account email</label><input type="email" autocomplete="email" id="forgotEmail" required maxlength="254">
+<button class="primary wide" type="submit">Send reset link</button>
+</form>
+<form class="account-form" id="resetForm" hidden>
+<label for="resetPassword">New password</label><input id="resetPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72"><small>Use 8–72 characters.</small>
+<label for="repeatPassword">Confirm new password</label><input id="repeatPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72">
+<button class="primary wide" type="submit">Save new password</button>
+</form>
+<a href="/account.html" class="text">Back to sign in</a>
+</section>
 <section class="panel account-auth" id="auth" hidden>
 <div class="account-tabs" role="group" aria-label="Account action"><button id="loginTab" type="button" aria-pressed="true">Sign in</button><button id="signupTab" type="button" aria-pressed="false">Create account</button></div>
 <form id="loginForm" class="account-form">
@@ -16,6 +28,7 @@
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="72">
 <button class="primary wide" type="submit">Sign in</button>
 </form>
+<button class="text" id="forgot" type="button">Forgot password?</button>
 <form id="signupForm" class="account-form" hidden>
 <label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,29}"><small>3–30 letters, numbers, dots, hyphens or underscores.</small>
 <label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">
