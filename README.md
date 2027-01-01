@@ -61,9 +61,7 @@ Vercel-compatible authenticated database backend yet.
    or `STRIPE_SECRET_KEY` to the **test** secret key starting with sk_test_.
    Do not add credentials to GitHub. The payment page is hosted by Stripe so
    the existing publishable_key is not needed. A live key is rejected.
-3. Set `DARTRUN_SITE_URL` to the exact HTTPS Vercel deployment origin you
-   intend to test, without a path. If absent the request URL supplies the
-   origin. Do not set a production custom-domain value for a preview deployment.
+3. Set production `DARTRUN_SITE_URL` to `https://www.dartrun.app`, DartRun’s official link. Use the exact preview origin only for a preview deployment.
 4. Redeploy; review a pickup or a shopping list with a known catalog estimate
    for each item. Click Authorize (test). On the Stripe-hosted page use
    test card 4242 4242 4242 4242, a future expiry and any three-digit CVC.
@@ -131,7 +129,7 @@ The feature is **off by default**. Keep it off while configuring the services:
 |---|---|
 | `SUPABASE_URL` | Dedicated project HTTPS API URL |
 | `SUPABASE_SECRET_KEY` | Supabase backend secret key; legacy service role key supported through `SUPABASE_SERVICE_ROLE_KEY` |
-| `DARTRUN_SITE_URL` | Exact deployed HTTPS origin with no path |
+| `DARTRUN_SITE_URL` | `https://www.dartrun.app` for production |
 | `DARTRUN_DRIVER_PASSWORD` | Unique random password of at least 20 characters; enter it privately on the driver's iPhone |
 | `STRIPE_SECRET_KEY` | Existing Stripe sandbox secret (never live) |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret from the Stripe test event destination |
@@ -146,7 +144,7 @@ The feature is **off by default**. Keep it off while configuring the services:
 
 At least one notification provider must be configured. Start with email or enable both. Twilio trial and US sender registration restrictions may prevent custom SMS until an eligible sender/account is configured. Test authorization uses no money, but sending actual SMS/email can incur provider fees.
 
-3. In the Stripe **test** dashboard, add an HTTPS webhook event destination at `https://YOUR-DEPLOYMENT/api/stripe-webhook`. Subscribe to snapshot events `payment_intent.amount_capturable_updated`, `payment_intent.canceled` and `payment_intent.succeeded`. Copy the test destination's signing secret into Vercel, never into code.
+3. In the Stripe **test** dashboard, add an HTTPS webhook event destination at `https://www.dartrun.app/api/stripe-webhook`. Subscribe to snapshot events `payment_intent.amount_capturable_updated`, `payment_intent.canceled` and `payment_intent.succeeded`. Copy the test destination's signing secret into Vercel, never into code.
 4. Set `DARTRUN_DISPATCH=1` and redeploy. On an iPhone open the inbox and enter the private driver password. Complete a new Stripe test order with test card 4242 4242 4242 4242, future expiry and any three-digit CVC. Check the inbox and receipt of the configured email/SMS. Existing orders created before configuration will not send alerts.
 
 Only a verified sandbox PaymentIntent with a complete manual-capture authorization becomes a dispatch. Real Stripe keys and live events are rejected. Pro subscriptions and unpaid demo orders do not trigger alerts. Provider states indicate submission/queueing, not delivery; check your provider dashboard for delivery results. Failed or uncertain messages are not blindly retried to avoid duplicate SMS; the order remains in the inbox. If an alert is unconfirmed, check provider logs and the inbox. Order details (pickup, job site, notes) remain behind the driver password; the email contains a material summary and link. Keep the password private and use only dummy order details during the pilot.
@@ -164,7 +162,7 @@ Passwords are stored exclusively by Supabase Auth; DartRun profiles store normal
 Leave the feature off during setup; guest checkout and driver dispatch remain unchanged.
 
 1. In the **existing DartRun Supabase project**, run the entire `supabase/accounts.sql` migration in SQL Editor. It is additive and transactional, and relies on the existing `dartrun_test_orders` table. Profiles use RLS; customers can only see their own profile/orders and change their own saved address. All owner reads go through the authenticated server endpoint. Supabase Auth's trigger enforces unique case-insensitive usernames (normalized lowercase).
-2. In Supabase Authentication → URL Configuration, set the Site URL to the deployed site origin and allow the exact redirect `https://dartrun.vercel.app/account.html`. Keep email/password signups and **Confirm email** enabled. Sign-up sends Supabase's confirmation email; this pilot's authentication mail is separate from dispatch emails. Supabase's default email service has rate/recipient restrictions: configure authorized custom SMTP for production customer signups (the existing order alerts remain on Resend).
+2. In Supabase Authentication → URL Configuration, set the Site URL to `https://www.dartrun.app` and allow `https://www.dartrun.app/account.html`. Keep email/password signups and **Confirm email** enabled. Sign-up sends Supabase's confirmation email; this pilot's authentication mail is separate from dispatch emails. Supabase's default email service has rate/recipient restrictions: configure authorized custom SMTP for production customer signups (the existing order alerts remain on Resend).
 3. In Vercel, confirm one of the **publishable** or legacy anonymous variables is present: `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The Supabase integration commonly creates one of these. Existing URL and server key remain server-side. Never use the secret/service-role key as the publishable key.
 4. Set a new Vercel production variable `DARTRUN_OWNER_PASSWORD` to a long random password (at least 16 characters, preferably 20+, and **different** from the driver password). This owner-only password unlocks customer management; it is never stored in the browser or database.
 5. Set `DARTRUN_ACCOUNTS=1` and redeploy. Keep `DARTRUN_DISPATCH=1` and Stripe in sandbox mode.
