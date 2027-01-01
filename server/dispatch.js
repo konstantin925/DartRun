@@ -93,7 +93,7 @@ async function notifyChannel(env,f,row,channel){
  try{
   if(channel==='email'){
    const list=d.shop?d.parts.map(p=>p.qty+' x '+p.name+' (SKU '+p.sku+')').join('\n'):d.returnType?'Collect from job site and return: '+d.items+(d.correctItem?'\nBring back to same site: '+d.correctItem+(d.exchangeRef?' (prepaid)':' (even exchange)'):''):d.items;
-   const text='TEST ORDER '+ref+'\n'+(d.returnType==='exchange'?'Return and exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+d.load.weightLb+' lb, '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
+   const text='TEST ORDER '+ref+'\n'+(d.returnType==='exchange'?'Return and exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+(d.load.weightLb==null?'weight unknown':d.load.weightLb+' lb')+', '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
    const response=await f('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'dartrun-test-'+row.id},body:JSON.stringify({from:env.DARTRUN_FROM_EMAIL,to:[env.DARTRUN_DRIVER_EMAIL],subject:'DartRun TEST order #'+ref,text}),signal:AbortSignal.timeout(8000)});
    succes=response.ok;
   }else{
