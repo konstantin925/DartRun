@@ -18,3 +18,5 @@
 .inbox-order .primary.wide{margin-top:4px}
 
 .orderCount{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0 .35em;margin-left:5px;border-radius:999px;background:var(--light);color:var(--teal);font-size:.82em;vertical-align:middle}
+
+.driver-map-dialog{width:min(94vw,760px);max-height:92dvh;padding:18px;border:1px solid var(--line);border-radius:16px;color:var(--ink);background:#fff;box-shadow:0 18px 60px #00133340}.driver-map-dialog::backdrop{background:#00133399}.driver-map-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.driver-map-head h2{margin:0}.driver-map-head p{margin:0 0 3px}.driver-map-dialog #driverMap{height:min(52vh,440px);min-height:280px;border-radius:12px;overflow:hidden;background:#eaf1f4}.driver-map-dialog>p{line-height:1.45}.driver-map-site{margin:.5rem 0}.driver-map-dialog #driverMapStatus{font-weight:700;color:var(--teal)}
