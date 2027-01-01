@@ -274,7 +274,7 @@ function showBoard(){
  const tabs=[['all','All'],['open','Active'],['past','Past']];
  $('#board').innerHTML=`<div class="heading"><div><div class="step">Denver · Demo</div><h1 tabindex="-1">${dispatch?'Dispatch':'My runs'}</h1></div><a class="primary" href="#start">${icon('plus',19)}New delivery</a></div>
  ${runs.length?'<div class="filters">'+tabs.map(([id,t])=>`<button data-act="filter" data-filter="${id}" aria-pressed="${filter===id}">${t}</button>`).join('')+'</div>':''}
- ${filtered.length?filtered.map(r=>runCard(r,dispatch)).join(''):`<div class="panel empty">${icon(dispatch?'route':'package',44)}<h2>${runs.length?'No '+(filter==='open'?'active':'past')+' runs':'No runs yet'}</h2><p class="muted">${runs.length?'Change the filter to see your other runs.':'Try a sample delivery to see how it works.'}</p>${runs.length?'<button class="primary" data-act="filter" data-filter="all">Show all runs</button>':'<button class="primary" data-act="sample">Try a sample run</button>'}</div>`}
+ ${filtered.length?filtered.map(r=>runCard(r,dispatch)).join(''):`<div class="panel empty">${icon(dispatch?'route':'package',44)}<h2>${runs.length?'No '+(filter==='open'?'active':'past')+' runs':'No runs yet'}</h2><p class="muted">${runs.length?'Change the filter to see your other runs.':'Your deliveries will appear here after you place an order.'}</p>${runs.length?'<button class="primary" data-act="filter" data-filter="all">Show all runs</button>':''}</div>`}
  <p class="pending" id="syncNote" role="status" hidden>Driver updates disconnected. Retrying…</p><div class="quiet">Demo only. No real deliveries are booked.</div>`;
  filtered.forEach(r=>paintTracking(r,$('#run'+r.id)))
 }
@@ -367,4 +367,3 @@ document.addEventListener('click',ev=>{
 setParts();setMode(mode);render();updateDemo();setInterval(updateDemo,1000);
 
 $('#stripeTests').onclick=e=>{e.preventDefault();showStripeTests()};stripeReturn();
-
