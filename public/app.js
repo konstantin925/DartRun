@@ -9,7 +9,15 @@ let runOwner=null,runReady=false,storage='relayrun-guest';
 const runsNav=$('[data-tab="runs"]');
 runsNav.hidden=true;
 runsNav.style.display='none';
+function headerAccount(name){
+ const link=$('.accountNav');
+ const label=link.querySelector('span')||link.lastChild;
+ label.textContent=name||'Account';
+ link.title=name?'Signed in as '+name:'Account';
+ link.setAttribute('aria-label',name?'My account, signed in as '+name:'Account');
+}
 function lockRuns(){
+ headerAccount(null);
  runsNav.hidden=true;runsNav.style.display='none';
  $('#board').hidden=true;$('#board').replaceChildren();
  $('#recent').replaceChildren();modal.close();
@@ -18,11 +26,17 @@ let runCheck=0;
 async function checkRunOwner(){
  const seq=++runCheck;
  let id=null;
- try{id=await paymentCustomer()}catch{}
+ let name=null;
+ try{
+  const customer=typeof customerIdentity==='function'?await customerIdentity():{id:await paymentCustomer()};
+  id=customer?.id||null;
+  name=customer?.username;
+ }catch{}
  if(seq!==runCheck)return;
  if(runReady&&id!==runOwner){lockRuns();location.reload();return}
  const first=!runReady;
  runReady=true;runOwner=id;
+ headerAccount(id&&name);
  if(first){storage=id?'relayrun-v2-'+id:'relayrun-guest';runs=read()}
  runsNav.hidden=!id;runsNav.style.display=id?'':'none';
  updateCount();
