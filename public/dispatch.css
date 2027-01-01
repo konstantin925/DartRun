@@ -16,3 +16,5 @@
 .inbox-order{scroll-margin-top:12px}
 .inbox-order .order-status{white-space:nowrap}
 .inbox-order .primary.wide{margin-top:4px}
+
+.orderCount{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0 .35em;margin-left:5px;border-radius:999px;background:var(--light);color:var(--teal);font-size:.82em;vertical-align:middle}
