@@ -50,7 +50,7 @@ function line(form,i,name,cents,recurring=false){
  if(recurring)form.set(p+'[price_data][recurring][interval]','month');
 }
 function getOrigin(req,env){
- const u=new URL(env.DARTRUN_SITE_URL||req.url);
+ const u=new URL(env.VERCEL==='1'||env.NODE_ENV==='production'?'https://www.dartrun.app':env.DARTRUN_SITE_URL||req.url);
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))throw fail('Invalid site configuration.',503);
  return u.origin;
 }
