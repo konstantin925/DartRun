@@ -37,7 +37,7 @@ async function geocodeCustomerSite(site){
 }
 async function mountCustomerMap(o){
  const id='customer-map-'+o.id,node=document.getElementById(id);if(!node||!window.L)return;
- const driver=Number.isFinite(Number(o.driver_lat))&&Number.isFinite(Number(o.driver_lng))?[Number(o.driver_lat),Number(o.driver_lng)]:null;
+ const driver=o.driver_lat!==null&&o.driver_lat!==undefined&&o.driver_lng!==null&&o.driver_lng!==undefined&&Number.isFinite(Number(o.driver_lat))&&Number.isFinite(Number(o.driver_lng))?[Number(o.driver_lat),Number(o.driver_lng)]:null;
  const site=await geocodeCustomerSite(o.details?.site||'');
  if(!document.getElementById(id))return;
  const center=driver||site||[39.7392,-104.9903];
