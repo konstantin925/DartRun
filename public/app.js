@@ -340,7 +340,7 @@ document.addEventListener('click',ev=>{
   popup('24/7 emergency requests',`<p>Need parts to finish a job? Request a run any time, including nights and weekends.</p><p>Choose <b>Time</b> to request a delivery deadline in Denver time or <b>ASAP</b> for the earliest available delivery. The store must be open for pickup and a courier must be available.</p><p class="muted">Denver demo only. No real deliveries are booked.</p><button class="primary wide" data-act="close">Got it</button>`);break;
  case 'help':help();break;
  case 'mode':setMode(b.dataset.mode);break;
- case 'startReturn':setMode('returns');if(get('returnQuickSite'))$('#site').value=get('returnQuickSite');setTiming($('#returnQuickWhen').value==='ASAP'?'ASAP':undefined);go('details');break;
+ case 'startReturn':if(!$('#returnQuickSite').reportValidity()||!$('#returnItems').reportValidity())break;setMode('returns');$('#site').value=get('returnQuickSite');setTiming($('#returnQuickWhen').value==='ASAP'?'ASAP':undefined);go('details');break;
  case 'purchase':purchaseSummary(r);break;
  case 'receipt':addReceipt(r);break;
  case 'manager':managerReview(r);break;
