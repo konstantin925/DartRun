@@ -32,6 +32,14 @@ function clean(value,max,required=false){
 export function dispatchDetails(order,q){
  const d=order.details;
  if(!d||typeof d!=='object')throw fail('Review your delivery details.');
+ const contactName=clean(d.contactName,80,true);
+ const rawPhone=clean(d.contactPhone,40,true);
+ if(!/^[+()\d.\-\s]+$/.test(rawPhone))throw fail('Enter a valid customer mobile number.');
+ const phoneDigits=rawPhone.replace(/\D/g,'');
+ const contactPhone=phoneDigits.length===10?'+1'+phoneDigits:phoneDigits.length===11&&phoneDigits.startsWith('1')?'+'+phoneDigits:'';
+ if(!contactPhone)throw fail('Enter a valid 10-digit US customer mobile number.');
+ const contactEmail=clean(d.contactEmail,254);
+ if(contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))throw fail('Check the customer email address.');
  const extra={};
  if(d.returnType!==undefined){
   if(order.shop||!['return','exchange'].includes(d.returnType))throw fail('Invalid return service.');
@@ -46,7 +54,7 @@ export function dispatchDetails(order,q){
    extra.exchangeRef=clean(d.exchangeRef,40);
   }else if(d.correctItem||d.exchangeRef)throw fail('Choose exchange to request a replacement.');
  }
- return {...extra,type:q.tier,load:q.load,shop:order.shop,asap:order.asap,pickup:clean(d.pickup,150,true),site:clean(d.site,150,true),notes:clean(d.notes,130),when:clean(d.when,100,true),
+ return {...extra,type:q.tier,load:q.load,shop:order.shop,asap:order.asap,contactName,contactPhone,contactEmail,pickup:clean(d.pickup,150,true),site:clean(d.site,150,true),notes:clean(d.notes,130),when:clean(d.when,100,true),
   deliverBy:Number.isSafeInteger(d.deliverBy)&&d.deliverBy>0?d.deliverBy:null,
   ticket:order.shop?'':clean(d.ticket,40,true),items:order.shop?'':clean(d.items,190,true),
   parts:order.shop?order.parts.map((p,i)=>({sku:p.sku,qty:p.qty,...(p.sku?{}:{unitEstimate:p.unitEstimate}),name:clean(d.parts?.[i]?.name,240,true)})):[]};
@@ -93,12 +101,12 @@ async function notifyChannel(env,f,row,channel){
  try{
   if(channel==='email'){
    const list=d.shop?d.parts.map(p=>p.qty+' x '+p.name+(p.sku?' (SKU '+p.sku+')':p.unitEstimate?' (customer estimate USD '+(p.unitEstimate/100).toFixed(2)+' each)':'')).join('\n'):d.returnType?'Collect from job site and return: '+d.items+(d.correctItem?'\nBring back to same site: '+d.correctItem+(d.exchangeRef?' (prepaid)':' (even exchange)'):''):d.items;
-   const text='TEST ORDER '+ref+'\n'+(d.returnType==='exchange'?'Return and exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+(d.load.weightLb==null?'weight unknown':d.load.weightLb+' lb')+', '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
+   const text='TEST ORDER '+ref+'\n'+(d.returnType==='exchange'?'Return and exchange':d.returnType?'Return only':d.shop?'SHOP FOR ME — driver shops for listed items':'PICK UP MY ORDER — collect prepaid store order')+'\nCustomer: '+d.contactName+'\nCustomer phone: '+d.contactPhone+(d.contactEmail?'\nCustomer email: '+d.contactEmail:'')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+(d.load.weightLb==null?'weight unknown':d.load.weightLb+' lb')+', '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
    const response=await f('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'dartrun-test-'+row.id},body:JSON.stringify({from:env.DARTRUN_FROM_EMAIL,to:[env.DARTRUN_DRIVER_EMAIL],subject:'DartRun TEST order #'+ref,text}),signal:AbortSignal.timeout(8000)});
    succes=response.ok;
   }else{
    const sid=env.TWILIO_ACCOUNT_SID;
-   const response=await f('https://api.twilio.com/2010-04-01/Accounts/'+encodeURIComponent(sid)+'/Messages.json',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(sid+':'+env.TWILIO_AUTH_TOKEN).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:env.DARTRUN_DRIVER_PHONE,From:env.TWILIO_FROM_NUMBER,Body:'DartRun TEST order #'+ref+'. Card authorized. Open '+link+' to review. No real delivery.'}),signal:AbortSignal.timeout(8000)});
+   const response=await f('https://api.twilio.com/2010-04-01/Accounts/'+encodeURIComponent(sid)+'/Messages.json',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(sid+':'+env.TWILIO_AUTH_TOKEN).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:env.DARTRUN_DRIVER_PHONE,From:env.TWILIO_FROM_NUMBER,Body:'DartRun TEST #'+ref+' — '+(d.shop?'SHOP FOR ME':'PICKUP ORDER')+'; contact '+d.contactName+' '+d.contactPhone+'. Open '+link+'; no real delivery.'}),signal:AbortSignal.timeout(8000)});
    succes=response.ok;
   }
  }catch{/* Unknown delivery result: do not blindly retry an SMS. */}
