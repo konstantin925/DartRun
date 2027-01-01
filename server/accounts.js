@@ -26,6 +26,7 @@ function checkMail(r){
  if(/sending confirmation email/i.test(r.data?.msg||r.data?.message||''))throw fail('Verification email could not be sent. Please try again later.',503);
 }
 function origin(env){
+ if(env.VERCEL==='1'||env.NODE_ENV==='production')return 'https://www.dartrun.app';
  const v=env.DARTRUN_SITE_URL||'';
  if(!/^https:\/\/[a-zA-Z0-9.-]+\/?$/.test(v))throw fail('Customer account site is not configured.',503);
  return v.replace(/\/$/,'');
