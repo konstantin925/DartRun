@@ -21,8 +21,12 @@ export function quote(order){
  if(order.shop){
   if(!Array.isArray(order.parts)||!order.parts.length||order.parts.length>100)throw fail('Review your material list.');
   for(const p of order.parts){
-   if(!p||typeof p.sku!=='string'||!Object.hasOwn(catalog,p.sku)||!integer(p.qty,1,999))throw fail('Confirm a catalog estimate for every item before card authorization.');
-   materials+=catalog[p.sku]*p.qty;shopCount+=p.qty;
+   if(!p||typeof p.sku!=='string'||!integer(p.qty,1,999))throw fail('Check item quantities.');
+   const manual=p.sku==='';
+   if(!manual&&!Object.hasOwn(catalog,p.sku))throw fail('Refresh the item price before checkout.');
+   if(manual&&!integer(p.unitEstimate,1,100000))throw fail('Enter an estimated unit price for each unlisted item.');
+   materials+=(manual?p.unitEstimate:catalog[p.sku])*p.qty;
+   shopCount+=p.qty;
   }
  }
  // Recompute the load from authoritative quantities, never trust the selected tier or a claimed shop count.
