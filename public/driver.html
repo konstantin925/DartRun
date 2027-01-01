@@ -2,21 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000943"><title>DartRun Driver</title>
-<link rel="icon" href="media/dartrun.webp">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="driver.css">
-<script defer src="art.js"></script><script defer src="products.js"></script><script defer src="tiers.js"></script><script defer src="driver.js"></script>
+<meta name="theme-color" content="#000943"><meta http-equiv="refresh" content="0;url=/driver">
+<title>DartRun Driver Inbox</title>
+<link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="driver.css">
 </head>
 <body class="driverPage">
 <header><div class="driverHead"><div class="driverBrand"><img src="media/dartrun.webp" alt="DartRun"><b>DRIVER</b></div><a href="/">Customer view</a></div></header>
-<main class="driverMain">
-<div id="signal" class="signal" hidden><span id="signalLabel" role="status"></span><button type="button" id="gpsToggle"></button></div>
-<div class="panel"><a href="/dispatch.html" class="primary wide">Open test order inbox</a></div>
-<div id="job"></div>
-<div id="driverError" role="alert" hidden></div>
-<p class="driverFoot">Private pilot · No real purchases, payments or dispatch.</p>
-</main>
-<dialog id="driverModal" aria-labelledby="driverTitle"></dialog>
-<noscript>Enable JavaScript to use DartRun Driver.</noscript>
+<main class="driverMain"><section class="panel"><h1>Open your driver inbox</h1><p>New order alerts arrive by text or email. Open the alert link and sign in to see the customer, items, pickup store, job site, and instructions.</p><a class="primary wide" href="/driver">Open driver inbox</a></section></main>
+<script>location.replace('/driver')</script>
 </body></html>
-
