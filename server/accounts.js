@@ -30,6 +30,13 @@ function origin(env){
  if(!/^https:\/\/[a-zA-Z0-9.-]+\/?$/.test(v))throw fail('Customer account site is not configured.',503);
  return v.replace(/\/$/,'');
 }
+function equivalentOrigin(a,b){
+ try{
+  const x=new URL(a),y=new URL(b);
+  const host=u=>u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash?u.hostname.toLowerCase().replace(/^www\\./,''):'';
+  return !!host(x)&&host(x)===host(y);
+ }catch{return false}
+}
 function cookies(req){
  const out={};
  for(const item of (req.headers.get('cookie')||'').split(';')){
@@ -118,7 +125,7 @@ export async function handleAccounts(req,env=process.env,f=fetch){
   const raw=await req.text();if(raw.length>5000)throw fail('Request too large.',413);
   let b;try{b=JSON.parse(raw)}catch{throw fail('Invalid request.')}
   if(!accountsEnabled(env))return b?.act==='identity'?reply({enabled:false,customer:null}):reply({error:'Customer accounts are not enabled yet.'},503);
-  if(req.headers.get('origin')!==origin(env))throw fail('Open DartRun directly.',403);
+  if(!equivalentOrigin(req.headers.get('origin')||'',origin(env)))throw fail('Open DartRun directly.',403);
   if(b?.act==='forgot-password'){
    const address=normalized(b.email);
    if(!email(address))throw fail('Enter a valid email address.');
