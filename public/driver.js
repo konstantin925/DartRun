@@ -66,11 +66,45 @@ function directions(address,label){
  const url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
  return `<a class="directions" href="${safe(url)}" target="_blank" rel="noopener noreferrer">${icon('pin',19)}${label}</a>`
 }
+let draftStore='',finderCoords=null,storeSearchSeq=0;
 function routeBlock(j){
- const store=j.actualStore||j.pickup;
- return `<div class="panel"><div class="stops"><i>${icon('store')}</i><div><small>${j.shop?'Shop at':'Pick up at'}</small><b>${safe(store)}</b></div>
+ const store=j.actualStore||draftStore||j.pickup;
+ const findStore=j.shop&&j.stage===0;
+ return `<div class="panel"><div class="stops"><i>${icon('store')}</i><div><small>${j.shop?'Shop at':'Pick up at'}</small><b id="currentStore">${safe(store)}</b></div>
  <i>${icon('pin')}</i><div><small>Job site</small><b>${safe(j.site)}</b>${j.notes?'<p class="muted">'+safe(j.notes)+'</p>':''}</div></div>
- ${j.stage<3?directions(j.stage===2?j.site:store,j.stage===2?'Open job site in Maps':'Find store in Maps'):''}</div>`
+ ${findStore?'<button type="button" class="directions" id="findStores">'+icon('pin',19)+'Find nearby stores</button>':j.stage===2?directions(j.site,'Open job site in Maps'):j.stage===0?directions(store,'Open pickup location in Maps'):''}
+ ${findStore?'<section id="storeFinder" class="nearbyFinder" hidden><div class="nearbyHead"><h2>Stores near the job site</h2><label for="storeRadius">Search radius</label><select id="storeRadius"><option value="3">3 miles</option><option value="5" selected>5 miles</option><option value="10">10 miles</option><option value="15">15 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select></div><p id="storeStatus" class="actionNote" role="status" aria-live="polite"></p><div id="storeResults" class="nearbyResults"></div></section>':''}</div>`
+}
+async function searchNearbyStores(){
+ const status=el('storeStatus'),results=el('storeResults'),seq=++storeSearchSeq;
+ status.textContent='Finding the job site…';results.replaceChildren();
+ try{
+  if(!finderCoords){
+   const query=job.site+', Colorado, USA';
+   const geo=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(query)+'&limit=1&lang=en',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});
+   if(!geo.ok)throw Error('Job site lookup is unavailable. Check the address and try again.');
+   const place=(await geo.json()).features?.[0],coords=place?.geometry?.coordinates;
+   if(!Array.isArray(coords)||!Number.isFinite(coords[0])||!Number.isFinite(coords[1]))throw Error('Could not locate the job site address. Check the address on the order.');
+   finderCoords={lat:coords[1],lon:coords[0]};
+  }
+  if(seq!==storeSearchSeq)return;
+  status.textContent='Searching nearby hardware and supply stores…';
+  const r=await fetch('/api/stores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...finderCoords,radius:Number(el('storeRadius').value)}),cache:'no-store',signal:AbortSignal.timeout(12000)});
+  const data=await r.json().catch(()=>null);
+  if(!r.ok)throw Error(data?.error||'Store search is unavailable. Try again.');
+  if(seq!==storeSearchSeq)return;
+  const stores=Array.isArray(data.stores)?data.stores:[];
+  status.textContent=stores.length?'Closest stores are listed first. Choose one to add it to this run.':'No stores found in that radius. Increase the radius or enter a store manually.';
+  for(const store of stores){
+   const card=document.createElement('article');card.className='nearbyStore';
+   const info=document.createElement('span'),name=document.createElement('strong'),address=document.createElement('small'),distance=document.createElement('small'),pick=document.createElement('button');
+   name.textContent=store.name;address.textContent=store.address;distance.textContent=(Number(store.distance)||0).toFixed(1)+' mi · '+(store.category||'Hardware & trade supplies');
+   pick.type='button';pick.className='storePick';pick.textContent='Select';
+   pick.setAttribute('aria-pressed',String(draftStore===store.name+' · '+store.address));
+   pick.onclick=()=>{draftStore=store.name+' · '+store.address;el('store').value=draftStore;el('currentStore').textContent=draftStore;el('store').dispatchEvent(new Event('input',{bubbles:true}));status.textContent='Selected '+store.name+'. Press Start shopping to continue.';for(const button of results.querySelectorAll('.storePick'))button.setAttribute('aria-pressed',String(button===pick));notice('Selected '+store.name+'. Press Start shopping to continue.')};
+   info.append(name,address,distance);card.append(info,pick);results.append(card);
+  }
+ }catch(e){if(seq===storeSearchSeq)status.textContent=e.message||'Could not find nearby stores. Try again or enter a store manually.'}
 }
 function shopping(j){
  const ready=j.parts.every(p=>p.state==='found');
@@ -86,14 +120,17 @@ function shopping(j){
  <p id="remainingBudget" class="actionNote" aria-live="polite"></p><button class="primary wide">Confirm purchase and leave</button></form>`:''}</div>`
 }
 function show(data){
+ const previousId=job?.id;
  const j=job=data.job;revision=data.revision;
+ if(previousId!==j.id){draftStore=j.actualStore||'';finderCoords=null;storeSearchSeq++}
+ else if(j.actualStore)draftStore=j.actualStore;
  const done=j.stage>=3;
  if(done){stopGps();dialog.close()}
  el('signal').hidden=done||j.sample;
  if(!watching())gpsLabel('GPS off');
  const heading=['Head to the store',j.shop?'Shop for materials':'Collect the order','Deliver to the job site','Delivered','Run canceled'][j.stage];
  const pickup=`<section class="panel"><h2>Pickup number</h2><div class="ticket"><b>${safe(j.ticket)}</b></div><p>${safe(j.items)}</p>${j.stage===1?'<button class="primary wide" id="collect">I have the order</button>':''}</section>`;
- const arrival=`<form class="panel" id="arrive"><h2>At the store</h2>${j.shop?'<label for="store">Store name and location</label><input id="store" maxlength="180" placeholder="Store and street" required value="'+safe(j.pickup==='Any hardware store nearby'?'':j.pickup)+'">':''}<button class="primary wide">${j.shop?'Start shopping':'I’m at the pickup counter'}</button></form>`;
+ const arrival=`<form class="panel" id="arrive"><h2>At the store</h2>${j.shop?'<label for="store">Store name and location</label><input id="store" maxlength="180" placeholder="Store and street" required value="'+safe(draftStore||(j.pickup==='Any hardware store nearby'?'':j.pickup))+'">':''}<button class="primary wide">${j.shop?'Start shopping':'I’m at the pickup counter'}</button></form>`;
  const finish=`<form class="panel" id="finish"><h2>Confirm drop-off</h2><label for="handoff">Who received it or where did you leave it?</label><input id="handoff" required maxlength="140" placeholder="e.g. Handed to foreman at gate 2"><button class="primary wide">Confirm delivery</button></form>`;
  const summary=`<section class="panel">${j.stage===3?'<span class="success">'+icon('check',38)+'</span><h2>Delivery complete</h2><p class="muted">'+safe(j.handoff)+'</p><small>'+safe(new Date(j.deliveredAt).toLocaleString())+'</small>':'<p>Do not purchase or deliver this order.</p>'}
  ${j.spent?'<p class="receipt">Receipt total · '+money(j.spent)+'</p>':''}<button class="primary wide" id="nextRun">Back to check-in</button></section>`;
@@ -101,7 +138,9 @@ function show(data){
  <h1 tabindex="-1">${heading}</h1><div class="driverSteps">${[0,1,2,3].map(n=>'<span class="'+(n<=j.stage?'lit':'')+'"></span>').join('')}</div>
  ${done?summary:routeBlock(j)+(j.stage===0?arrival:'')+(j.stage<2?(j.shop?shopping(j):pickup):finish)}
  ${j.sample&&!done?'<button class="text wide" id="exitSample">End practice</button>':''}`);
- if(el('arrive'))el('arrive').onsubmit=e=>{e.preventDefault();update('arrive',{store:el('store')?.value})};
+ if(el('arrive')){el('store')?.addEventListener('input',e=>{draftStore=e.target.value;if(el('currentStore'))el('currentStore').textContent=draftStore||j.pickup});el('arrive').onsubmit=e=>{e.preventDefault();update('arrive',{store:el('store')?.value})}}
+ if(el('findStores'))el('findStores').onclick=()=>{el('storeFinder').hidden=false;el('findStores').disabled=true;searchNearbyStores();el('storeFinder').scrollIntoView({behavior:'smooth',block:'nearest'})};
+ if(el('storeRadius'))el('storeRadius').onchange=()=>searchNearbyStores();
  if(el('collect'))el('collect').onclick=()=>update('collect');
  main.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>update('item',{index:+b.dataset.line,state:b.getAttribute('aria-pressed')==='true'?'waiting':b.dataset.state}));
  if(el('receipt')){
