@@ -275,10 +275,10 @@ function render(){
  if(!['start','tier','returns','details','review','runs','dispatch','gps'].includes(screen))screen='start';
  if(screen==='review'&&!validate()){go('details',true);if(shopping())promptMissing();return}
  if(last!==screen)filter='all';
- for(const id of ['start','tier','returns','details','review','board','gps'])$('#'+id).hidden=id!==(isBoard()?'board':screen);
+ for(const id of ['start','returns','details','review','board','gps'])$('#'+id).hidden=id!==(isBoard()?'board':screen==='tier'?'start':screen);
  all('nav a').forEach(a=>a.dataset.tab===(isBoard()||screen==='gps'?screen:'new')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(screen==='details')updateDetails();
- if(screen==='tier')refreshTier();
+ if(screen==='tier'){document.getElementById('serviceStep').hidden=true;document.getElementById('tierStep').hidden=false;refreshTier()}else{document.getElementById('serviceStep').hidden=false;document.getElementById('tierStep').hidden=true}
  if(screen==='returns'){setMode('returns');$('#returns h1').focus({preventScroll:true})}
  if(screen==='gps')gpsOpen(runs.find(r=>'#gps-'+r.id===location.hash));
  if(screen==='review')review();
