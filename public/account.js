@@ -32,10 +32,46 @@ el('addressForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{con
 el('refresh').onclick=e=>task(e.currentTarget,loadHistory);
 el('logout').onclick=e=>task(e.currentTarget,async()=>{await api('logout');signedOut();el('password').value='';message('Signed out.')});
 (async()=>{
- // Supabase may redirect with an implicit token in the fragment after confirmation.
- // Never persist or use that browser token; the customer signs in normally.
+ let recoveryToken='';
+ function recovery(reset){
+  signedOut();el('auth').hidden=true;el('recovery').hidden=false;
+  el('forgotForm').hidden=reset;el('resetForm').hidden=!reset;
+  el('accountTitle').textContent=reset?'Choose a new password':'Reset your password';
+  message();
+ }
+ el('forgot').onclick=()=>{
+  recovery(false);
+  el('forgotEmail').value=el('login').value.includes('@')?el('login').value:'';
+  el('forgotEmail').focus();
+ };
+ el('forgotForm').onsubmit=e=>{
+  e.preventDefault();
+  task(e.submitter,async()=>{
+   const r=await api('forgot-password',{email:el('forgotEmail').value});
+   message(r.message);
+  });
+ };
+ el('resetForm').onsubmit=e=>{
+  e.preventDefault();
+  task(e.submitter,async()=>{
+   const password=el('resetPassword').value;
+   if(password!==el('repeatPassword').value)return message('Passwords don’t match. Please retype them.');
+   let r;
+   try{r=await api('reset-password',{token:recoveryToken,password})}
+   catch(err){if(err.status===401){recoveryToken='';el('resetForm').reset();recovery(false)}throw err}
+   recoveryToken='';el('resetForm').reset();el('recovery').hidden=true;
+   signedOut();mode(false);message(r.message);
+  });
+ };
  const params=new URLSearchParams(location.hash.slice(1));const verificationError=params.has('error')||params.has('error_code');const confirm=params.get('type')==='signup'&&params.has('access_token');
  if(location.hash)history.replaceState(null,'',location.pathname);
+ if(params.get('type')==='recovery'){
+  recoveryToken=params.get('access_token')||'';
+  recovery(!!recoveryToken);
+  if(!recoveryToken)message('Request a fresh password reset link.');
+  return;
+ }
+ if(verificationError){signedOut();message('This email link is invalid or expired. Use Forgot password? for a new reset link or request another verification email below.');return}
  try{const r=await api('identity');if(!r.enabled){signedOut();el('auth').hidden=true;message('Customer accounts are not enabled yet. You can still order as a guest.');return}
  if(r.customer){profile(r.customer);await loadHistory()}else{signedOut();if(verificationError){el('verificationHelp').open=true;message('The verification link expired or is invalid. Request a new email below.')}else if(confirm)message('Email confirmation complete. Sign in to continue.')}}
  catch(e){signedOut();message(e.message)}
