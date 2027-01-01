@@ -9,7 +9,7 @@
 <link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
 <script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
-<script src="art.js?v=returns-2" defer></script><script src="tiers.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js?v=returns-2" defer></script><script src="tracking.js" defer></script><script src="shopping.js?v=returns-2" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js?v=returns-2" defer></script><script src="returns.js?v=returns-2" defer></script><script src="app.js?v=returns-2" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"></head>
+<script src="art.js?v=returns-2" defer></script><script src="tiers.js?v=optional1" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js?v=returns-2" defer></script><script src="tracking.js" defer></script><script src="shopping.js?v=returns-2" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js?v=returns-2" defer></script><script src="returns.js?v=returns-2" defer></script><script src="app.js?v=optional1" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"></head>
 <body>
 <header><div class="wrap head">
 <a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
@@ -113,11 +113,11 @@
 </div>
 <div class="load-details divider">
 <div class="stop"><i data-icon="package"></i><h2>Delivery load</h2></div>
-<p id="bothWays" class="rule" hidden>Use the larger package count and the heavier packed weight of the two trips. Don’t add them together. Select bulky if either trip needs it.</p><p class="load-explainer">Count each box, pack, roll or separate item as one unit. Estimate the total packed weight and update it if the items change.</p>
+<p id="bothWays" class="rule" hidden>Use the larger package count and the heavier packed weight of the two trips. Don’t add them together. Select bulky if either trip needs it.</p><p class="load-explainer">Count each box, pack, roll or separate item as one unit. If you know the packed weight, add it for a more accurate tier. Otherwise, we’ll use quantity and size.</p>
 <div class="load-inputs">
 <div id="pickupCountField"><label for="loadCount">Number of items / packages</label><input type="number" id="loadCount" inputmode="numeric" min="1" max="99900" step="1" placeholder="e.g. 2"></div>
 <div id="shopCountField" hidden><label for="shopCount">Items / packages</label><output id="shopCount" class="load-count">Add items above</output></div>
-<div><label for="loadWeight">Total estimated weight (lb)</label><input type="number" id="loadWeight" inputmode="decimal" min="0.1" step="any" placeholder="e.g. 12" required></div>
+<div><label for="loadWeight">Estimated weight (lb) <span>(optional)</span></label><input type="number" id="loadWeight" inputmode="decimal" min="0.1" step="any" placeholder="Leave blank if unsure"></div>
 </div>
 <label for="loadHandling">Size &amp; handling</label>
 <select id="loadHandling"><option value="standard">Standard · fits in normal packages</option><option value="bulky">Bulky or longer than 4 ft (up to 6 ft)</option><option value="special">Special handling · over 6 ft, over 50 lb in one package, or needs two people</option></select>
