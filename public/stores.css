@@ -20,3 +20,8 @@
 .promiseList i{display:grid;place-items:center;flex:none;background:#062355;color:#27e4ee;width:36px;height:40px;clip-path:polygon(50% 0,96% 17%,92% 65%,78% 83%,50% 100%,22% 83%,8% 65%,4% 17%)}
 .promiseList i svg{width:19px;height:19px}
 @media(max-width:800px){.promiseList{grid-template-columns:1fr;gap:16px}.guarantees h3{text-align:left}.promiseList p{margin-top:3px}}
+
+@media(min-width:901px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}.modes button{padding:15px;gap:12px}}
+@media(max-width:900px){.modes{grid-template-columns:1fr}}
+#returnPlan,#returnFields .rule,#bothWays{margin-top:14px}
+#returnFields small{display:block;line-height:1.5;margin-top:9px}

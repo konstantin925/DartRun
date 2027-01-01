@@ -1,5 +1,17 @@
 'use strict';
-const services={pickup:'Pick up my order',shop:'Shop for me'};
+const returning=()=>mode==='returns';
+function syncReturns(){
+ const active=returning(),exchange=active&&get('returnType')==='exchange';
+ $('#returnPlan').hidden=$('#returnFields').hidden=!active;
+ $('#prepaidFields').hidden=active;
+ $('#exchangeFields').hidden=$('#bothWays').hidden=!exchange;
+ $('#siteTitle').textContent=active?(exchange?'Pickup & replacement delivery':'Pickup at your job site'):'Drop-off';
+ $('label[for="supplier"]').textContent=active?'Original store for return':'Pickup store';
+ $('#ticket').required=$('#items').required=!active;
+ $('#returnRef').required=$('#returnItems').required=active;
+ $('#correctItem').required=exchange;
+}
+const services={returns:'Return & exchange',pickup:'Pick up my order',shop:'Shop for me'};
 let mode='pickup',partNumber=0;
 const shopping=()=>mode==='shop';
 const shopExamples=[
@@ -14,7 +26,7 @@ function setMode(m){
  $('#pickupFields').hidden=shopping();
  $('#shopFields').hidden=!shopping();
  $('#modeTitle').textContent=services[mode];
- $('#modeIcon').innerHTML=icon(shopping()?'cart':'store');
+ $('#modeIcon').innerHTML=icon(returning()?'returns':shopping()?'cart':'store');syncReturns();
  $('#shopBranch').hidden=get('shopStore')!=='specific';
  $('#pmNote').hidden=!$('#pm').checked;
  clearErrors();refreshQuote();

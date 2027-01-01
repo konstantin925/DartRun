@@ -22,10 +22,11 @@ function popup(title,content){
  if(!modal.open)modal.showModal()
 }
 modal.addEventListener('click',ev=>{if(ev.target===modal){const b=modal.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)modal.close()}});
-function help(){popup('How DartRun works',`<ol><li><b>Pick up my order.</b> Already ordered? Have the store hold it for a driver and give us the order number.</li><li><b>Shop for me.</b> Choose any nearby store or name one. Enter the item, size and quantity. We average matching prices per box, pack or piece. A single price is labeled. The receipt determines the materials cost.</li><li><b>Checkout.</b> Review your items and delivery fee, then tap Pay to try the demo. You can also request project manager approval.</li><li><b>Track your run.</b> My runs shows when your order is on the way and when it arrives. Follow the shopping list in My runs. Use Demo dispatch to flag unavailable items. Shopping pauses until the exact item is found. The demo takes one minute after approval, plus any pauses.</li></ol>
+function help(){popup('How DartRun works',`<ol><li><b>Pick up my order.</b> Already ordered? Have the store hold it for a driver and give us the order number.</li><li><b>Shop for me.</b> Choose any nearby store or name one. Enter the item, size and quantity. We average matching prices per box, pack or piece. A single price is labeled. The receipt determines the materials cost.</li><li><b>Return &amp; exchange.</b> Give us your item and receipt at the job site. We can bring back an even exchange or prepaid replacement from the same store for one delivery fee.</li><li><b>Checkout.</b> Review your items and delivery fee, then tap Pay to try the demo. You can also request project manager approval.</li><li><b>Track your run.</b> My runs shows when your order is on the way and when it arrives. Follow the shopping list in My runs. Use Demo dispatch to flag unavailable items. Shopping pauses until the exact item is found. The demo takes one minute after approval, plus any pauses.</li></ol>
 <p class="muted">This is a Denver demo. ${staticPilot?'Tracking is simulated. You can see your own location and set a job pin.':'Driver runs share order details with the assigned driver. Other orders stay in this browser. Optional GPS sharing sends your phone’s latest position to the paired map.'} No payments, deliveries or messages go out.</p><button class="primary wide" data-act="close">Got it</button>`)}
 function sizes(){popup('Which DartRun tier fits?', '<p class="muted">The highest tier required by the package count, total weight or size is applied automatically.</p>'+loads.map((l,i)=>`<button class="sizeOption" data-act="choose" data-type="${i}">${picture(i)}<span><b>${l.name}</b><small>${l.tip}</small></span></button>`).join(''))}
 function toggleStore(){
+ syncReturns();
  const other=get('supplier')==='other';
  $('#shopBranch').hidden=get('shopStore')!=='specific';$('#pmNote').hidden=!$('#pm').checked;
  $('#extra').hidden=!other;$('#other').required=other;
@@ -47,7 +48,7 @@ function price(r){
  return materials+row('Delivery',dollars(r.base*100))+(r.rush?row('ASAP',dollars(r.rush*100)):'')+
  (unknown?'<p class="awaitingPrice">'+unknown+(unknown===1?' item needs':' items need')+' a store price. Only delivery is included in this demo payment.</p>':'')+
  '<div class="row total"><span>'+(unknown?'Delivery only':count?'Estimated total':'Delivery total')+'</span><strong>'+dollars(unknown?delivery:total)+'</strong></div>'+
- (count&&!unknown?'<small>Before tax. Final materials cost comes from the receipt.</small>':!r.shop?'<small>Pay the store separately for materials.</small>':'')
+ (count&&!unknown?'<small>Before tax. Final materials cost comes from the receipt.</small>':r.returnType?'<small>One delivery fee. Store refunds and price differences are handled separately.</small>':!r.shop?'<small>Pay the store separately for materials.</small>':'')
 }
 // Keep the initial selection separate from the automatically calculated tier.
 function orderLoad(){
@@ -77,7 +78,7 @@ function refreshQuote(){
   $('#phonePrice').textContent='—';$('#phoneLabel').textContent='Capacity check required';
   $('#quote').innerHTML='<p class="pending">Contact DartRun to confirm vehicle capacity before ordering.</p>';return
  }
- const r={type,parts:shopping()?partsData():[],...calc(),shop:shopping()};
+ const r={type,returnType:returning()?get('returnType'):undefined,parts:shopping()?partsData():[],...calc(),shop:shopping()};
  const {total,delivery,count,unknown}=estimateData(r);
  $('#phonePrice').textContent=dollars(unknown?delivery:total);
  $('#phoneLabel').textContent=assessment.valid?(unknown?'Delivery only':count?'Est. before tax':'Delivery fee'):(unknown||!count?'Delivery estimate':'Estimated total');
@@ -98,13 +99,14 @@ function fill(){
   $('#pm').checked=false
  }else{
   $('#supplier').value='other';$('#other').value='Rexel Denver · 425 Quivas St';$('#items').dataset.sample='yes';
+  if(returning()){$('#returnRef').value='WC-1048';$('#returnItems').value=loads[type].items}
   $('#ticket').value='WC-1048';$('#items').value=loads[type].items;
  }
  $('#site').value='1550 Market St, Denver, CO';$('#notes').value='Meet at the north gate';
  setTiming('ASAP');toggleStore();refreshQuote()
 }
 function repeat(r){
- resetDraft();type=chosenType=r.type;setMode(r.shop?'shop':'pickup');
+ resetDraft();type=chosenType=r.type;setMode(r.returnType?'returns':r.shop?'shop':'pickup');
  if(r.load){$('#loadCount').value=r.load.count;$('#loadWeight').value=r.load.weightLb;$('#loadHandling').value=r.load.handling}
  if(r.shop){
   setParts(r.parts);
@@ -113,22 +115,23 @@ function repeat(r){
  }else{
   const opt=[...$('#supplier').options].find(o=>o.value===r.pickup);
   $('#supplier').value=opt?r.pickup:'other';if(!opt)$('#other').value=r.pickup;
-  $('#items').value=r.items
+  if(r.returnType){$('#returnType').value=r.returnType;$('#returnItems').value=r.items;$('#correctItem').value=r.correctItem||''}else $('#items').value=r.items
  }
  $('#site').value=r.site;$('#notes').value=r.notes||'';
  if(r.when==='ASAP')setTiming('ASAP');
  else if(r.deliverBy>Date.now())setTiming('time',r.deliverBy);
- go('details');notify(r.shop?'Check the items and delivery address.':'Enter the new order number.')
+ go('details');notify(r.returnType?'Enter your new receipt number.':r.shop?'Check the items and delivery address.':'Enter the new order number.')
 }
 function clearErrors(){all('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));$('#problem').hidden=true;$('#problem').removeAttribute('aria-labelledby')}
 function updateDetails(){
  setMode(mode);$('#details .sample').hidden=(shopping()?partsData().some(p=>p.name):!!get('ticket'))&&!!get('site');
+ $('#details .sample').hidden=returning()||$('#details .sample').hidden;
  $('#items').placeholder='Example: '+loads[type].items;
  $('#recent').innerHTML=runs.length?`<button type="button" data-act="recent" class="text">Use last site · ${esc(runs[0].site)}</button>`:'';
  toggleStore();refreshQuote();clearErrors()
 }
 form.oninput=ev=>{
- clearErrors();if(!get('site')&&!get('ticket'))$('#details .sample').hidden=false;
+ clearErrors();if(!returning()&&!get('site')&&!get('ticket'))$('#details .sample').hidden=false;
  if(ev.target.id==='items')$('#items').dataset.sample='';
  if(ev.target.closest('#parts'))$('#parts').dataset.sample='';
  if(ev.target.closest('#parts,.load-details'))refreshQuote()
@@ -138,6 +141,11 @@ const errors={supplier:'Choose a supply house.',other:'Enter the store name and 
 function validate(){
  clearErrors();
  if(shopping()&&!checkShop())return false;
+ if(returning()){
+  for(const [id,msg] of [['returnRef','Enter the receipt or return authorization number.'],['returnItems','Describe the item to return.'],['correctItem','Describe the exact replacement item.']]){
+   if($('#'+id).required&&!get(id))return invalid($('#'+id),msg);
+  }
+ }
  for(const id of shopping()?['site']:Object.keys(errors)){
   const el=$('#'+id);if(el.required&&!get(id))return invalid(el,errors[id])
  }
@@ -148,7 +156,7 @@ function validate(){
 connectTiming();
 form.onsubmit=beginCheckout;
 function draft(){
- const source=shopping()?shoppingData():{pickup:get('supplier')==='other'?get('other'):get('supplier'),ticket:get('ticket'),items:get('items')};
+ const source=shopping()?shoppingData():{pickup:get('supplier')==='other'?get('other'):get('supplier'),...(returning()?{returnType:get('returnType'),ticket:get('returnRef'),items:get('returnItems'),...(get('returnType')==='exchange'?{correctItem:get('correctItem'),exchangeRef:get('exchangeRef')}:{})}:{ticket:get('ticket'),items:get('items')})};
  const {load}=refreshTier();
  return {type,load,...source,site:get('site'),notes:get('notes'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
 }
@@ -156,9 +164,11 @@ function stop(symbol,label,headline,sub){
  return `<div class="line"><i class="bubble">${icon(symbol)}</i><div><small>${label}</small><strong>${esc(headline)}</strong>${sub?'<span class="muted">'+esc(sub)+'</span>':''}</div></div>`
 }
 function route(r){
+ if(r.returnType)return '<div class="route">'+stop('pin','Collect from job site',r.site,r.notes)+stop('package','Return these items',r.items,'Receipt / RMA: '+r.ticket)+stop('store','Return to',r.pickup,'Subject to store approval')+(r.returnType==='exchange'?stop('returns','Bring back to the same job site',r.correctItem,r.exchangeRef?'Prepaid pickup #'+r.exchangeRef:'Even exchange'):'')+stop('clock','Requested time',r.when,'One delivery fee')+'</div>';
  return `<div class="route">${r.shop?shopSummary(r):stop('store','Pickup',r.pickup,'Order #'+r.ticket)+stop('package',loads[r.type].name,r.items,tierLoadLabel(r.load))}${stop('pin','Job site',r.site,r.notes)}${stop('clock','Delivery time',r.when,'')}</div>`
 }
 function reviewItems(r){
+ if(r.returnType)return '<h2>'+(r.returnType==='exchange'?'Return &amp; exchange':'Return only')+'</h2>'+route(r);
  if(!r.shop)return '<h2>Review pickup</h2>'+route(r);
  const products=r.parts.map(p=>{
   const detail=p.product?(p.product.unit==='each'?'':esc(p.product.unit)+' · ')+dollars(p.product.cost)+' each':'Confirm price in store';
@@ -182,7 +192,7 @@ function review(){
  ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
  <div class="demoNotice">Original demo · No money will be charged.</div>
  <button type="submit" class="primary wide payButton">${hold?'Request PM approval':'Simulate '+paymentInfo(r).label}</button>
- <details class="driverOption" ${staticPilot?'hidden':''}><summary>Driver options</summary><label class="agree"><input type="checkbox" id="manualDriver"><span>Use the driver app<small>Wait for a driver code instead of automatic demo tracking.</small></span></label></details>
+ <details class="driverOption" ${staticPilot||r.returnType?'hidden':''}><summary>Driver options</summary><label class="agree"><input type="checkbox" id="manualDriver"><span>Use the driver app<small>Wait for a driver code instead of automatic demo tracking.</small></span></label></details>
  </form></div>`;
  if(!hold)attachStripeCheckout(r);
  $('#send').onsubmit=ev=>{
@@ -223,6 +233,7 @@ window.addEventListener('hashchange',render);
 // Accelerated local preview. Only newly requested or explicitly started demo runs use this clock.
 const demoTimes=[0,12000,32000,60000];
 function milestones(r){
+ if(r.returnType)return ['Requested','Collected',r.returnType==='exchange'?'Bringing back':'At store',r.returnType==='exchange'?'Delivered':'Returned','Canceled'];
  return ['Requested',r.shop?'Shopping':'At store','On the way','Delivered','Canceled']
 }
 function demoActive(r){return !r.manual&&!r.gpsHold&&r.demoStart&&r.stage<3&&!pending(r)&&!issue(r)}
@@ -270,9 +281,9 @@ function runCard(r,dispatch){
  else if(r.manual)action='<button class="primary" data-act="assignDriver">Get driver code</button>';
  else if(issue(r))action='';
  else if(r.gpsHold)action='<a class="primary" href="#gps-'+r.id+'">View GPS map</a>';
- else if(dispatch)action=`<button class="primary" data-act="next">${[r.shop?'Start shopping':'At store',r.shop?'Mark purchased':'Mark picked up','Mark delivered'][r.stage]}</button>`;
+ else if(dispatch)action=`<button class="primary" data-act="next">${(r.returnType?['Collect return',r.returnType==='exchange'?'Collect replacement':'At store',r.returnType==='exchange'?'Deliver replacement':'Confirm return']:[r.shop?'Start shopping':'At store',r.shop?'Mark purchased':'Mark picked up','Mark delivered'])[r.stage]}</button>`;
  else action=r.demoStart?'':'<button class="primary" data-act="play">Play tracking demo</button>';
- return `<article id="run${r.id}" class="run panel"><div class="between"><h3>Run #${r.id} · ${r.shop?'Shop for me':'Pickup'}</h3><span class="status s${r.stage} ${hold?'waiting':''}">${status}</span></div>
+ return `<article id="run${r.id}" class="run panel"><div class="between"><h3>Run #${r.id} · ${r.returnType==='exchange'?'Return & exchange':r.returnType?'Return only':r.shop?'Shop for me':'Pickup'}</h3><span class="status s${r.stage} ${hold?'waiting':''}">${status}</span></div>
  <h2>${esc(r.site)}</h2><p class="muted">${esc(r.actualStore||r.pickup)}</p>
  ${hold?'<div class="pending">Waiting for project manager approval.</div>':r.stage!==4?'<div class="track">'+progress.slice(0,4).map((s,i)=>`<div class="${r.stage>=i?'done':''}">${s}</div>`).join('')+'</div>':''}
  ${driverInfo(r)}${done?'':livePanel(r,dispatch&&!r.manual)}
@@ -283,7 +294,7 @@ function runCard(r,dispatch){
  ${r.shop?'<button class="secondary" data-act="purchase">Order summary</button>':''}
  ${!r.manual&&dispatch&&r.shop&&[2,3].includes(r.stage)?'<button class="text" data-act="receipt">'+(r.spent?'Edit':'Add')+' receipt total</button>':''}
  ${r.stage<2?'<button class="text" data-act="cancel">Cancel run</button>':''}
- ${!staticPilot&&!dispatch&&!r.manual&&!hold&&r.stage<2?'<button class="secondary" data-act="offerDriver">Use driver app</button>':''}
+ ${!r.returnType&&!staticPilot&&!dispatch&&!r.manual&&!hold&&r.stage<2?'<button class="secondary" data-act="offerDriver">Use driver app</button>':''}
  ${!r.manual&&!dispatch&&r.shop&&!done&&!hold?'<button class="text" data-act="simulate">Demo dispatch</button>':''}
  ${dispatch?'<button class="text" data-act="view">View in My runs</button>':''}</div></article>`
 }

@@ -32,7 +32,16 @@ function clean(value,max,required=false){
 export function dispatchDetails(order,q){
  const d=order.details;
  if(!d||typeof d!=='object')throw fail('Review your delivery details.');
- return {type:q.tier,load:q.load,shop:order.shop,asap:order.asap,pickup:clean(d.pickup,150,true),site:clean(d.site,150,true),notes:clean(d.notes,130),when:clean(d.when,100,true),
+ const extra={};
+ if(d.returnType!==undefined){
+  if(order.shop||!['return','exchange'].includes(d.returnType))throw fail('Invalid return service.');
+  extra.returnType=d.returnType;
+  if(d.returnType==='exchange'){
+   extra.correctItem=clean(d.correctItem,190,true);
+   extra.exchangeRef=clean(d.exchangeRef,40);
+  }else if(d.correctItem||d.exchangeRef)throw fail('Choose exchange to request a replacement.');
+ }
+ return {...extra,type:q.tier,load:q.load,shop:order.shop,asap:order.asap,pickup:clean(d.pickup,150,true),site:clean(d.site,150,true),notes:clean(d.notes,130),when:clean(d.when,100,true),
   deliverBy:Number.isSafeInteger(d.deliverBy)&&d.deliverBy>0?d.deliverBy:null,
   ticket:order.shop?'':clean(d.ticket,40,true),items:order.shop?'':clean(d.items,190,true),
   parts:order.shop?order.parts.map((p,i)=>({sku:p.sku,qty:p.qty,name:clean(d.parts?.[i]?.name,240,true)})):[]};
@@ -78,8 +87,8 @@ async function notifyChannel(env,f,row,channel){
  let succes=false;
  try{
   if(channel==='email'){
-   const list=d.shop?d.parts.map(p=>p.qty+' x '+p.name+' (SKU '+p.sku+')').join('\n'):d.items;
-   const text='TEST ORDER '+ref+'\n'+(d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+d.load.weightLb+' lb, '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
+   const list=d.shop?d.parts.map(p=>p.qty+' x '+p.name+' (SKU '+p.sku+')').join('\n'):d.returnType?'Collect from job site and return: '+d.items+(d.correctItem?'\nBring back to same site: '+d.correctItem+(d.exchangeRef?' (prepaid)':' (even exchange)'):''):d.items;
+   const text='TEST ORDER '+ref+'\n'+(d.returnType==='exchange'?'Return and exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+d.load.weightLb+' lb, '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
    const response=await f('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'dartrun-test-'+row.id},body:JSON.stringify({from:env.DARTRUN_FROM_EMAIL,to:[env.DARTRUN_DRIVER_EMAIL],subject:'DartRun TEST order #'+ref,text}),signal:AbortSignal.timeout(8000)});
    succes=response.ok;
   }else{

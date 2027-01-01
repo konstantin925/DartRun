@@ -15,7 +15,7 @@ async function paymentCustomer(){
  if(!r.ok)throw Error(j.error||'Please sign in again.');
  return j.customer?.id||null;
 }
-function stripeOrder(r){return {type:r.type,load:r.load,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{pickup:r.pickup,site:r.site,notes:r.notes,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
+function stripeOrder(r){return {type:r.type,load:r.load,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{returnType:r.returnType,correctItem:r.correctItem,exchangeRef:r.exchangeRef,pickup:r.pickup,site:r.site,notes:r.notes,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
 async function startStripe(kind,order,confirmedTotal,button){
  button.disabled=true;
  try{
@@ -36,7 +36,7 @@ async function attachStripeCheckout(r){
   const o=stripeOrder(r),q=await stripeCall({act:'quote',order:{type:o.type,load:o.load,shop:o.shop,asap:o.asap,parts:o.parts}});
   if(!section.isConnected)return;
   if(q.tier!==r.type||q.service!==r.fee*100||q.load.count!==r.load.count)throw Error('Your delivery tier or price has changed. Edit the order and review the corrected total before authorizing.');
-  section.innerHTML='<div class="rule"><b>Stripe test checkout</b><p>No real money or deliveries. If driver alerts are enabled, this authorization creates a test dispatch. '+(q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
+  section.innerHTML='<div class="rule"><b>Stripe test checkout</b><p>No real money or deliveries. If driver alerts are enabled, this authorization creates a test dispatch. '+(r.returnType?'One delivery fee. Any merchandise refund or difference is settled with the store.':q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
   section.querySelector('button').onclick=e=>startStripe('order',o,q.total,e.currentTarget)
  }catch(e){if(section.isConnected)section.textContent=e.message+' Demo checkout is still available.'}
 }

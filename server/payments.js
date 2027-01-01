@@ -84,13 +84,14 @@ export async function handlePayments(req,env=process.env,fetcher=fetch){
    if(q&&b.confirmedTotal!==q.total)throw fail('The estimate changed. Review the new authorization.');
    const customer=await checkoutCustomer(req,env,fetcher);
    const dispatch=q&&dispatchEnabled(env);
+   if(q&&b.order.details?.returnType&&!dispatch)throw fail('Returns require the driver inbox. Try again later.',503);
    if(q&&customer&&!dispatch)throw fail('Customer order storage is unavailable. Try again later.',503);
    if(dispatch)await prepareDispatch(env,fetcher,hash(b.token),b.order,q,customer);
    const metadata={...(dispatch?{dispatch:'1'}:{}),...(customer?{customer}:{}),purpose:PURPOSE,owner:hash(b.token),kind:b.kind,...(q?{service:q.service,limit:q.limit}: {})};
    const form=new URLSearchParams({mode:q?'payment':'subscription',success_url:origin+'/?stripe_session={CHECKOUT_SESSION_ID}#runs',cancel_url:origin+'/?stripe_cancel=1#runs','payment_method_types[0]':'card','adaptive_pricing[enabled]':'false'});
    meta(form,'metadata',metadata);
    if(q){
-    line(form,0,'DartRun delivery (test)',q.service);
+    line(form,0,b.order.details?.returnType==='exchange'?'DartRun return and exchange (test)':b.order.details?.returnType?'DartRun return (test)':'DartRun delivery (test)',q.service);
     if(q.limit)line(form,1,'Materials authorization allowance (test)',q.limit);
     form.set('payment_intent_data[capture_method]','manual');meta(form,'payment_intent_data[metadata]',metadata);
    }else{

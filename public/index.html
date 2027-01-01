@@ -50,7 +50,9 @@
 <div class="modes" role="group" aria-label="Delivery service">
 <button data-act="mode" data-mode="pickup" aria-pressed="true"><i data-icon="store"></i><span>Pick up my order<small>My order is ready at the supply house.</small></span><b class="radio"></b></button>
 <button data-act="mode" data-mode="shop" aria-pressed="false"><i data-icon="cart"></i><span>Shop for me<small>Buy exact quantities at a hardware store.</small></span><b class="radio"></b></button>
+<button data-act="mode" data-mode="returns" aria-pressed="false"><i data-icon="returns"></i><span>Return &amp; exchange<small>We’ll return your item and bring back a replacement if needed.</small></span><b class="radio"></b></button>
 </div>
+<p class="rule" id="returnPlan" hidden>One store, one job site, one delivery fee. Choose your tier below, then tell us what to return.</p>
 <div class="between sizeHeading"><h3>Choose a delivery tier</h3><button data-act="sizes" class="text"><i data-icon="help"></i>Help me choose</button></div>
 <div class="choices" id="choices"></div>
 <p class="tier-policy-note">We automatically use the higher tier when quantity, weight or size requires it. One box, pack or roll counts as one unit.</p>
@@ -86,9 +88,26 @@
 <label for="supplier">Pickup store</label>
 <select id="supplier" required><option value="">Choose a nearby store or enter it manually</option><option value="other">Enter or edit store details</option></select>
 <div id="extra" hidden><label for="other">Store name and address</label><input id="other" placeholder="Store, street and city" maxlength="150"></div>
-<div class="orderLabel"><label for="ticket">Order number</label><button type="button" class="inlineHelp" aria-label="Where is the order number?" data-act="ticket"><i data-icon="help"></i></button></div>
+<div id="returnFields" hidden>
+<p class="rule">We pick up at your job site and return to the original store. Have the receipt ready and confirm the store accepts third-party returns.</p>
+<label for="returnRef">Receipt or return authorization number</label>
+<input id="returnRef" maxlength="40" placeholder="Receipt number or RMA">
+<label for="returnItems">What are we returning?</label>
+<input id="returnItems" maxlength="190" placeholder="Quantity, item, size and reason for return">
+<label for="returnType">After the return</label>
+<select id="returnType"><option value="return">Return only</option><option value="exchange">Bring back the correct item · no extra delivery fee</option></select>
+<div id="exchangeFields" hidden>
+<label for="correctItem">What should we bring back?</label>
+<input id="correctItem" maxlength="190" placeholder="Quantity, exact part, size and SKU">
+<label for="exchangeRef">Replacement pickup number (if prepaid)</label>
+<input id="exchangeRef" maxlength="40" placeholder="Leave blank for an even exchange">
+<small>We’ll bring the replacement back to the same job site. Arrange an even exchange or pay any difference directly with the store before pickup.</small>
+</div>
+<small>The store decides eligibility and handles refunds. DartRun charges one delivery fee.</small>
+</div>
+<div id="prepaidFields"><div class="orderLabel"><label for="ticket">Order number</label><button type="button" class="inlineHelp" aria-label="Where is the order number?" data-act="ticket"><i data-icon="help"></i></button></div>
 <input id="ticket" maxlength="40" required placeholder="On the receipt or order email">
-<label for="items">What’s in your order?</label><input id="items" required maxlength="190">
+<label for="items">What’s in your order?</label><input id="items" required maxlength="190"></div>
 </div>
 <div id="shopFields" hidden>
 <p class="rule">Only buy the quantities listed. No extra packs or substitutes.</p>
@@ -103,7 +122,7 @@
 </div>
 <div class="load-details divider">
 <div class="stop"><i data-icon="package"></i><h2>Delivery load</h2></div>
-<p class="load-explainer">Count each box, pack, roll or separate item as one unit. Estimate the total packed weight and update it if the items change.</p>
+<p id="bothWays" class="rule" hidden>Use the larger package count and the heavier packed weight of the two trips. Don’t add them together. Select bulky if either trip needs it.</p><p class="load-explainer">Count each box, pack, roll or separate item as one unit. Estimate the total packed weight and update it if the items change.</p>
 <div class="load-inputs">
 <div id="pickupCountField"><label for="loadCount">Number of items / packages</label><input type="number" id="loadCount" inputmode="numeric" min="1" max="99900" step="1" placeholder="e.g. 2"></div>
 <div id="shopCountField" hidden><label for="shopCount">Items / packages</label><output id="shopCount" class="load-count">Add items above</output></div>
@@ -114,7 +133,7 @@
 <small class="load-limit">Orders over 100 lb total, with a package over 50 lb, over 6 ft long, or requiring two people need a capacity check before checkout.</small>
 <div id="loadStatus" class="load-status" role="status" aria-live="polite"></div>
 </div>
-<div class="stop divider"><i data-icon="pin"></i><h2>Drop-off</h2></div>
+<div class="stop divider"><i data-icon="pin"></i><h2 id="siteTitle">Drop-off</h2></div>
 <label for="site">Job site address</label><input id="site" required maxlength="150" placeholder="Street address and city">
 <div class="recent" id="recent"></div>
 <label for="notes">Where to meet <span>(optional)</span></label>
