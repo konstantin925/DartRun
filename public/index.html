@@ -183,6 +183,13 @@ body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFo
 <div class="recent" id="recent"></div>
 <label for="notes">Where to meet <span>(optional)</span></label>
 <input id="notes" maxlength="130" placeholder="Example: North gate by the trailer">
+<section class="divider customer-contact" aria-labelledby="contactTitle">
+<div class="stop"><i data-icon="help"></i><h2 id="contactTitle">Contact for this run</h2></div>
+<p>We’ll use this if the driver needs to clarify the pickup or job-site drop-off.</p>
+<label for="contactName">Your name</label><input id="contactName" maxlength="80" autocomplete="name" required placeholder="Name for the driver">
+<label for="contactPhone">Mobile phone</label><input id="contactPhone" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" required placeholder="10-digit US mobile number">
+<label for="contactEmail">Email <span>(optional)</span></label><input id="contactEmail" type="email" maxlength="254" autocomplete="email" placeholder="For order updates">
+</section>
 <fieldset><legend>When do you need it?</legend>
 <div class="timing">
 <button type="button" id="chooseTime" aria-haspopup="dialog" aria-pressed="false" aria-describedby="chosenTime">
