@@ -9,7 +9,7 @@ function itemState(r,i){
  if(r.missing?.includes(i))return 'Unavailable';
  if(r.found?.includes(i))return 'Found';
  if(r.manual)return 'Waiting';
- const elapsed=(r.gpsHold||r.pausedAt||Date.now())-r.demoStart-demoTimes[1];
+ const elapsed=(r.pausedAt||r.gpsHold||Date.now())-r.demoStart-demoTimes[1];
  const step=(demoTimes[2]-demoTimes[1])/(r.parts.length+1);
  const n=r.demoStart?Math.max(0,Math.floor(elapsed/step)):0;
  return i<n?'Found':i===n?'Looking now':'Waiting'
@@ -28,7 +28,7 @@ function livePanel(r,dispatch){
  <div class="liveHeader"><strong>Order status</strong><span>${r.manual?'Driver app':'Simulation'}</span></div>
  <div class="liveTitle"><b>${heading}</b>${active?'<span data-eta></span>':''}</div>
  ${issue(r)?'<p class="pending" role="status">An item is unavailable. No substitutions. Shopping can resume when the exact item is found, or you can cancel this run.</p>':''}
- ${pending(r)||r.manual&&!r.assigned?'':r.gpsHold?'<p class="rule">GPS session open. The demo timer is paused.</p>':'<a class="mapAction" href="#gps-'+r.id+'">'+icon('pin',20)+'Track on GPS map</a>'}
+ ${pending(r)||r.manual&&!r.assigned?'':r.gpsHold?'<p class="rule">GPS session open. The demo timer is paused.</p>':'<a class="mapAction" href="#gps-'+r.id+'">'+icon('pin',20)+(staticPilot?'Open GPS map':'Track on GPS map')+'</a>'}
  <div class="pathNames"><span>${esc(r.returnType&&(r.stage<2||r.returnType==='return')?r.site:r.actualStore||r.pickup)}</span><span>${esc(r.returnType&&(r.stage<2||r.returnType==='return')?r.pickup:r.site)}</span></div>
 
  ${r.shop?`<details class="shopProgress" ${r.stage<3?'open':''}><summary>Shopping list <span data-found></span></summary>
@@ -63,9 +63,11 @@ function changeItem(r,i,missing){
  r.missing=(r.missing||[]).filter(n=>n!==i);
  r.found=(r.found||[]).filter(n=>n!==i);
  if(missing)r.missing.push(i);else r.found.push(i);
- if(!paused&&issue(r))r.pausedAt=Date.now();
+ // GPS tracking and an unavailable item can pause the same clock. Count their overlap once.
+ if(!paused&&issue(r))r.pausedAt=r.gpsHold||Date.now();
  if(paused&&!issue(r)){
-  if(r.demoStart)r.demoStart+=Date.now()-r.pausedAt;
+  if(r.gpsHold)r.gpsHold=r.pausedAt;
+  else if(r.demoStart)r.demoStart+=Date.now()-r.pausedAt;
   delete r.pausedAt
  }
  save(issue(r)?'Awaiting the exact item':'Shopping updated');
