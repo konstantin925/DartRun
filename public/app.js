@@ -106,7 +106,13 @@ function refreshTier(){
  const heading=assessment.capacity?'Capacity check needed':assessment.hasEstimate?(type!==chosenType?'Changed from '+previous+' to '+label+(assessment.valid?'':' (estimate)'):label+(assessment.valid&&load.weightLb!=null?' is the correct tier':' · estimated tier')):'Your tier will be calculated automatically';
  const detail=assessment.valid?tierLoadLabel(load)+(load.weightLb==null?' · Based on count and size.':' · Based on count, weight and size.'):
   assessment.capacity?assessment.error:assessment.hasEstimate?assessment.error:'Enter quantity to estimate your tier.';
- const status=$('#loadStatus'),message='<strong>'+esc(heading)+'</strong><small>'+esc(detail)+'</small>';
+ const large=shopping()&&partsData().some(p=>{
+  const desc=p.name+' '+(p.product?.unit||'');
+  return /\b(?:[5][1-9]|[6-9]\d|\d{3,})\s*(?:lbs?|pounds?)\b/i.test(desc)||
+   (/\b(?:drywall|sheetrock|plywood|stud|osb|panel)\b/i.test(desc)&&/\b(?:4\s*[x×]\s*8|2\s*[x×]\s*4\s*[x×]\s*8|96\s*in|8\s*ft)\b/i.test(desc));
+ });
+ const caution=large&&!assessment.capacity?'<small>Check package size. Choose Special handling for a package over 50 lb or longer than 6 ft.</small>':'';
+ const status=$('#loadStatus'),message=caution+'<strong>'+esc(heading)+'</strong><small>'+esc(detail)+'</small>';
  if(status.innerHTML!==message)status.innerHTML=message;
  status.classList.toggle('needs-review',assessment.capacity);
  $('#loadSummary').innerHTML=loadBlock(type,assessment.valid,assessment.capacity);
@@ -416,3 +422,21 @@ window.addEventListener('pagehide',lockRuns);
 window.addEventListener('storage',e=>{if(e.key==='dartrun-auth-change')checkRunOwner()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRunOwner()});
 setInterval(()=>{if(!document.hidden&&isBoard())checkRunOwner()},60000);
+
+
+const footInfo={
+ about:'DartRun helps contractors across trades arrange store pickups, shopping and returns without leaving the job site.',
+ area:'Store search covers the Denver metro area. Enter your job site ZIP or use your location to find nearby suppliers. Confirm stock and hours with the store.',
+ payment:'Checkout shows your delivery fee and the maximum card hold. For unlisted items, enter an estimated price per unit. The material allowance includes 15% for taxes and price changes. Stripe is currently in test mode. No real payment or delivery is booked.',
+ access:'Open <a href="/account.html">My account</a> to sign in or create an account. Choose Forgot password? to request a reset link. For a new account, check your inbox and spam folder for the verification email.',
+ returns:'Confirm that the original store accepts third-party returns and have your receipt ready. The store determines eligibility and issues any refund. One delivery fee covers a same-store return and replacement. Arrange any price difference with the store.',
+ privacy:'DartRun uses your email and account details for sign-in and saved addresses. Order information is shared with dispatch for fulfillment. Supabase handles accounts and Stripe handles card details. This browser stores session cookies, run information and checkout references. Sign out on shared devices. Clearing site data removes local references but does not delete your account.',
+ loads:'Check with DartRun before ordering loads over 100 lb, a single package over 50 lb, items longer than 6 feet or anything requiring two people. Mark bulky items under Size &amp; handling.'
+};
+document.querySelector('.drFooter')?.addEventListener('click',event=>{
+ const button=event.target.closest('button');if(!button)return;
+ const {service,info}=button.dataset;
+ if(service){go('start');setMode(service);const option=document.querySelector('[data-mode="'+service+'"]');option.focus();option.scrollIntoView({block:'center'});}
+ if(info==='guarantee')popup('The DartRun Guarantee',document.querySelector('.promiseList').innerHTML);
+ else if(info&&Object.hasOwn(footInfo,info))popup(button.textContent,'<p>'+footInfo[info]+'</p>');
+});
