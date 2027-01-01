@@ -25,13 +25,16 @@ function mode(signup){el('loginForm').hidden=signup;el('signupForm').hidden=!sig
 function signalAuth(){try{localStorage.setItem('dartrun-auth-change',String(Date.now()))}catch{}}
 function signedOut(){allOrders=[];accountMaps.forEach(m=>m.remove());accountMaps.clear();snapshot='';current=null;el('dashboard').hidden=true;el('auth').hidden=false;el('logout').hidden=true;el('accountTitle').textContent='Welcome to DartRun';trackingPlaceholder(false);el('orders').replaceChildren();if(trackView&&!trackSignIn){el('auth').hidden=true;el('accountTitle').textContent='Track order';trackingPlaceholder(true,true)}el('profileName').textContent='';el('profileEmail').textContent='';el('address').value='';}
 function profile(customer){current=customer;showAccountPro(customer);el('auth').hidden=true;el('dashboard').hidden=false;el('logout').hidden=false;el('accountTitle').textContent=trackView?'Track order':runsView?'My runs':'My account';el('profileCard').hidden=runsView;el('accountBack').hidden=!runsView;el('profileName').textContent=customer.username;el('profileEmail').textContent=customer.email;el('address').value=customer.saved_address||'';}
-function isActiveOrder(o){return o.payment_state==='authorized'&&o.driver_status!=='delivered'}
+function isActiveOrder(o){return o.payment_state==='authorized'&&o.driver_status!=='delivered'&&!o.completed_at}
 function orders(items){
  allOrders=items;
  snapshot=JSON.stringify(items);
- trackingPlaceholder(trackView&&items.length===0);
- if(trackView&&!items.length){accountMaps.forEach(m=>m.remove());accountMaps.clear();el('orders').replaceChildren();return}
- const displayed=items.filter(o=>runFilter==='all'||(runFilter==='active'?isActiveOrder(o):!isActiveOrder(o)));
+ const displayed=trackView?items.filter(isActiveOrder):items.filter(o=>runFilter==='all'||(runFilter==='active'?isActiveOrder(o):!isActiveOrder(o)));
+ el('runFilters').hidden=trackView;
+ el('historyHeading').textContent=trackView?'Active orders':'Order history';
+ el('historyDescription').hidden=trackView;
+ trackingPlaceholder(trackView&&displayed.length===0);
+ if(trackView&&!displayed.length){accountMaps.forEach(m=>m.remove());accountMaps.clear();el('orders').replaceChildren();return}
  const oldMaps=accountMaps;
  accountMaps=new Map();
  const expanded=new Set([...el('orders').querySelectorAll('details[open]')].map(node=>node.closest('article').dataset.order));
