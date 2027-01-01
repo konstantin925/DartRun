@@ -10,7 +10,23 @@
 <link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
 <script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
-<script src="art.js?v=returns-2" defer></script><script src="tiers.js?v=optional1" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js?v=returns-2" defer></script><script src="tracking.js" defer></script><script src="shopping.js?v=returns-2" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js?v=customPrice2" defer></script><script src="returns.js?v=returns-2" defer></script><script src="app.js?v=customPrice2" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"></head>
+<script src="art.js?v=returns-2" defer></script><script src="tiers.js?v=optional1" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js?v=brands1" defer></script><script src="products.js" defer></script><script src="pricing.js?v=brands1" defer></script><script src="tracking.js" defer></script><script src="shopping.js?v=returns-2" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js?v=customPrice2" defer></script><script src="returns.js?v=returns-2" defer></script><script src="app.js?v=footer2" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"><style>
+.brandOptions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:4px 0 10px}
+.brandOptions small{width:100%;font-weight:650;color:#223754}
+.brandOptions small span{font-weight:400}
+.brandOptions button{background:white;color:#006776;border:1px solid #b8d8de;font-size:14px;font-weight:650;border-radius:20px;padding:7px 13px;min-height:38px;cursor:pointer}
+.brandOptions button:hover,.brandOptions button:focus-visible{background:#defbfd;border-color:#008995}
+.drFooter{background:#020d38;color:white;margin-top:60px;padding:38px 0 32px;border-top:3px solid #00e0ed}
+.drFootGrid{display:grid;grid-template-columns:1.45fr repeat(4,1fr);gap:28px}
+.drFooter img{width:112px;margin-bottom:8px}
+.drFooter p{max-width:235px;font-size:14px;line-height:1.6;color:#bbc9df}
+.drFooter h3{font-size:15px;color:white;margin:8px 0 12px}
+.drFooter a,.drFooter button{display:block;text-align:left;font:inherit;font-size:14px;color:#bfd0e6;text-decoration:none;padding:7px 0;background:none;border:none;cursor:pointer;min-height:0;line-height:1.45}
+.drFooter :is(a,button):hover{color:#00e0ed;text-decoration:underline}
+.drFooter .footBrand{padding:0}
+body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFooter,body:has(#gps:not([hidden])) .drFooter{display:none}
+@media(max-width:850px){.drFootGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.drFootGrid>div:first-child{grid-column:1/-1}.drFooter p{max-width:100%}.drFooter a,.drFooter button{padding:10px 0}}
+</style></head>
 <body>
 <header><div class="wrap head">
 <a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
@@ -106,7 +122,7 @@
 <label for="shopStore">Hardware store</label>
 <select id="shopStore"><option value="any">Any hardware store nearby (driver chooses)</option><option value="specific">Choose or enter a specific store</option></select>
 <small id="storeRule">Estimates work with any store.</small><div id="shopBranch" hidden><label for="branch">Store name and location</label><input id="branch" placeholder="Store name and street or city" maxlength="150"></div>
-<div class="listTitle"><h3>Shopping list</h3><small>Type an item and size to see prices.</small></div>
+<div class="listTitle"><h3>Shopping list</h3><small>Type any item. Choose a brand or keep your own wording.</small></div>
 <div id="parts"></div>
 <button type="button" class="text" data-act="addPart"><i data-icon="plus"></i>Add another item</button>
 <label class="agree"><input type="checkbox" id="pm">Wait for my project manager’s approval</label>
@@ -157,7 +173,15 @@
 <section class="wrap inner" id="review" hidden></section>
 <section class="wrap inner" id="board" hidden></section>
 <section id="gps" class="wrap inner" hidden></section></main>
+<footer class="drFooter"><div class="wrap drFootGrid">
+<div><a class="footBrand" href="#start"><img src="media/dartrun.webp" alt="DartRun home"></a><p>Tools and materials from the supply counter to your job site. Serving the Denver metro area.</p></div>
+<div><h3>DartRun</h3><button data-info="about">About us</button><button data-info="area">Service area</button><button data-act="hours">Hours &amp; availability</button><a href="/account.html">My account</a></div>
+<div><h3>Services</h3><button data-service="pickup">Pick up my order</button><button data-service="shop">Shop for me</button><a href="#returns">Returns &amp; exchanges</a><a href="#gps">Track order</a></div>
+<div><h3>Support</h3><button data-act="help">How it works</button><button data-act="sizes">Delivery tiers</button><button data-info="payment">Payment help</button><button data-info="access">Account help</button></div>
+<div><h3>Policies</h3><button data-info="guarantee">DartRun Guarantee</button><button data-info="returns">Return policy</button><button data-info="privacy">Privacy &amp; storage</button><button data-info="loads">Delivery limits</button></div>
+</div></footer>
 <dialog id="modal" aria-labelledby="dlgTitle"></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Turn on JavaScript to try a DartRun delivery.</noscript>
 </body></html>
+
