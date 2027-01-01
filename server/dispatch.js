@@ -36,6 +36,11 @@ export function dispatchDetails(order,q){
  if(d.returnType!==undefined){
   if(order.shop||!['return','exchange'].includes(d.returnType))throw fail('Invalid return service.');
   extra.returnType=d.returnType;
+  if(d.returnPhoto!==undefined){
+   const photo=d.returnPhoto;
+   if(!photo||photo.type!=='image/jpeg'||typeof photo.data!=='string'||photo.data.length>43000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo.data))throw fail('Invalid return item photo.');
+   extra.returnPhoto={type:'image/jpeg',data:photo.data};
+  }
   if(d.returnType==='exchange'){
    extra.correctItem=clean(d.correctItem,190,true);
    extra.exchangeRef=clean(d.exchangeRef,40);
