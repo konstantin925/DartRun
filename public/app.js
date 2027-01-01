@@ -21,7 +21,7 @@ const tierCardCopy=[
  {type:'Multiple items',examples:'Several boxes, light fixtures, supply orders'},
  {type:'Bulky or oversized items',examples:'Large cartons, equipment, conduit bundles'}
 ];
-$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, from &#36;${l.base}">${picture(i)}<span class="choiceText"><span class="name">${l.name}</span><span class="tier-kind">${tierCardCopy[i].type}</span><span class="tier-examples">${tierCardCopy[i].examples}</span></span><span class="tier-price-row"><span class="tier-price"><small>From</small><strong>&#36;${l.base}</strong></span><span class="tier-select">Select <span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
+$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, ${['lower','medium','higher'][i]} delivery price tier"><span class="tier-heading"><span class="name">${l.name}</span>${picture(i)}</span><span class="choiceText"><span class="tier-kind">${tierCardCopy[i].type}</span><span class="tier-examples">${tierCardCopy[i].examples}</span></span><span class="tier-price-row"><span class="tier-price" aria-hidden="true">${'&#36;'.repeat(i+1)}</span><span class="tier-select">Select <span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
 function popup(title,content){
  modal.innerHTML=`<div class="between"><h2 id="dlgTitle">${title}</h2><button class="square" data-act="close" aria-label="Close">${icon('x')}</button></div>${content}`;
  if(!modal.open)modal.showModal()
