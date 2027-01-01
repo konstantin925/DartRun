@@ -127,7 +127,7 @@ export async function handleAccounts(req,env=process.env,f=fetch){
    if(r.ok&&r.data?.access_token&&r.data?.user?.email_confirmed_at)return reply({confirmed:true,message:'Account confirmed. Sign in with your email and password.'});
    if(!r.ok){if(r.status===429)throw fail('Too many attempts. Please wait before trying again.',429);if(r.status>=500)throw fail('Registration failed. Username may be taken, or the account database may need setup.',409);throw fail('Could not create the account. Check the username, email and password.',400)}
    // Do not disclose whether an existing email was registered. Confirmation is handled by Auth.
-   return reply({message:'Your first sign-in requires email confirmation. Check your inbox and spam folder, open the verification link, then sign in. If already registered and confirmed, sign in normally.'});
+   return reply({message:'Already verified? Sign in with your email and password. You won’t receive another confirmation email. For a new account, open the confirmation link in your inbox or spam folder first.'});
   }
   if(b?.act==='resend-verification'){
    const address=normalized(b.email);
