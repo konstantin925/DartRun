@@ -83,6 +83,7 @@ export async function handlePayments(req,env=process.env,fetcher=fetch){
    // Prevent a catalog or fee change from silently increasing the amount the customer reviewed.
    if(q&&b.confirmedTotal!==q.total)throw fail('The estimate changed. Review the new authorization.');
    const customer=await checkoutCustomer(req,env,fetcher);
+   if(!q&&b.fromAccount&&!customer)throw fail('Sign in again before joining Pro.',401);
    const dispatch=q&&dispatchEnabled(env);
    if(q&&b.order.details?.returnType&&!dispatch)throw fail('Returns require the driver inbox. Try again later.',503);
    if(q&&customer&&!dispatch)throw fail('Customer order storage is unavailable. Try again later.',503);
