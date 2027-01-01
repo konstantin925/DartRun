@@ -141,6 +141,7 @@ form.oninput=ev=>{
  if(ev.target.closest('#parts,.load-details'))refreshQuote()
 };
 form.onchange=()=>{toggleStore();refreshQuote();clearErrors()};
+$('#returnType').onchange=()=>{syncReturns();refreshQuote();clearErrors()};
 const errors={supplier:'Choose a supply house.',other:'Enter the store name and address.',ticket:'Enter your pickup order number.',items:'Tell us what to pick up.',site:'Enter the job site address.'};
 function validate(){
  clearErrors();
@@ -228,7 +229,7 @@ function render(){
  for(const id of ['start','returns','details','review','board','gps'])$('#'+id).hidden=id!==(isBoard()?'board':screen);
  all('nav a').forEach(a=>a.dataset.tab===(isBoard()||screen==='gps'?screen:'new')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(screen==='details')updateDetails();
- if(screen==='returns')$('#returns h1').focus({preventScroll:true});
+ if(screen==='returns'){setMode('returns');$('#returns h1').focus({preventScroll:true})}
  if(screen==='gps')gpsOpen(runs.find(r=>'#gps-'+r.id===location.hash));
  if(screen==='review')review();
  if(isBoard()){showBoard();syncDrivers()}
@@ -340,7 +341,7 @@ document.addEventListener('click',ev=>{
   popup('24/7 emergency requests',`<p>Need parts to finish a job? Request a run any time, including nights and weekends.</p><p>Choose <b>Time</b> to request a delivery deadline in Denver time or <b>ASAP</b> for the earliest available delivery. The store must be open for pickup and a courier must be available.</p><p class="muted">Denver demo only. No real deliveries are booked.</p><button class="primary wide" data-act="close">Got it</button>`);break;
  case 'help':help();break;
  case 'mode':setMode(b.dataset.mode);break;
- case 'startReturn':if(!$('#returnQuickSite').reportValidity()||!$('#returnItems').reportValidity())break;setMode('returns');$('#site').value=get('returnQuickSite');setTiming($('#returnQuickWhen').value==='ASAP'?'ASAP':undefined);go('details');break;
+ case 'startReturn':{const required=[$('#returnQuickSite'),$('#returnItems'),...($('#returnType').value==='exchange'?[$('#correctItem')]:[])];const missing=required.find(el=>!el.checkValidity());if(missing){missing.reportValidity();break}setMode('returns');$('#site').value=get('returnQuickSite');setTiming($('#returnQuickWhen').value==='ASAP'?'ASAP':undefined);go('details');break}
  case 'purchase':purchaseSummary(r);break;
  case 'receipt':addReceipt(r);break;
  case 'manager':managerReview(r);break;
