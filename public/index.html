@@ -54,6 +54,11 @@
 <div class="between sizeHeading"><h3>Choose a delivery tier</h3><button data-act="sizes" class="text"><i data-icon="help"></i>Help me choose</button></div>
 <div class="choices" id="choices"></div>
 <p class="tier-policy-note">We automatically use the higher tier when quantity, weight or size requires it. One box, pack or roll counts as one unit.</p>
+<div class="run-assurances" aria-label="Order features">
+<span><i data-icon="route"></i>Order tracking</span>
+<span><i data-icon="check"></i>Review before payment</span>
+<span><i data-icon="clock"></i>24/7 requests</span>
+</div>
 <div class="hintbar"><span class="demo">Tier prices cover delivery only.</span><span class="demo"><i data-icon="info"></i>Demo only. No charges or real deliveries.</span></div>
 </section></div>
 <section id="details" hidden class="wrap inner">
@@ -66,17 +71,17 @@
 <div class="between serviceTop"><div class="stop"><i id="modeIcon" data-icon="store"></i><h2 id="modeTitle">Pick up my order</h2></div><a class="text" href="#start">Change</a></div>
 <section class="store-finder" aria-labelledby="storeFinderTitle">
 <h3 id="storeFinderTitle">Find a nearby store</h3>
-<p>Hardware stores, building materials and trade suppliers near your job site.</p>
+<p>Denver metro hardware stores · nearest first. Distances are straight-line estimates from your location or ZIP center.</p>
 <div class="store-origin"><button type="button" id="storeGPS" class="store-locate"><i data-icon="pin"></i>Use my location</button><span>or</span><div class="store-zip"><label for="storeZip" class="store-sr">ZIP code</label><input id="storeZip" inputmode="numeric" maxlength="5" placeholder="ZIP code" autocomplete="postal-code"><button type="button" id="storeZipSearch">Find</button></div></div>
 <label for="storeRadius">Search radius</label>
 <select id="storeRadius"><option value="3">3 miles</option><option value="5" selected>5 miles</option><option value="10">10 miles</option><option value="15">15 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select>
-<p id="storeStatus" role="status" aria-live="polite">Use your location or enter the job site ZIP code to find stores.</p>
+<p id="storeStatus" role="status" aria-live="polite">Choose a radius to use GPS, or type your job site ZIP.</p>
 <div id="storeResults" class="store-results" hidden></div>
 <p id="storeCredit" class="store-credit" hidden>Store data by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Distances are approximate straight-line miles; verify stock and hours with the store.</p>
 </section>
 <div id="pickupFields">
 <label for="supplier">Pickup store</label>
-<select id="supplier" required><option value="">Choose a nearby store or enter it manually</option><option value="other">Selected or manually entered store</option></select>
+<select id="supplier" required><option value="">Choose a nearby store or enter it manually</option><option value="other">Enter or edit store details</option></select>
 <div id="extra" hidden><label for="other">Store name and address</label><input id="other" placeholder="Store, street and city" maxlength="150"></div>
 <div class="orderLabel"><label for="ticket">Order number</label><button type="button" class="inlineHelp" aria-label="Where is the order number?" data-act="ticket"><i data-icon="help"></i></button></div>
 <input id="ticket" maxlength="40" required placeholder="On the receipt or order email">

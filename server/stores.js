@@ -1,3 +1,4 @@
+import metro from './metro.js';
 // Geoapify Places, using an explicitly chosen location. Never return the server key.
 const RADII = [3,5,10,15,25,50];
 const MILE = 1609.344;
@@ -48,9 +49,27 @@ export async function handleStores(request,env=process.env,fetcher=fetch){
  if(!RADII.includes(radius))return json({error:'Choose a valid search radius.'},400);
  const hasZip=typeof zip==='string'&&/^\d{5}$/.test(zip),hasCoords=finite(body.lat,-90,90)&&finite(body.lon,-180,180);
  if(!hasZip&&!hasCoords)return json({error:'Enter a five-digit ZIP code or use your location.'},400);
- if(!env.GEOAPIFY_API_KEY)return json({error:'Nearby store search is not connected yet. Enter your store manually.'},503);
+
  const ip=request.headers.get('x-forwarded-for')?.split(',')[0].trim()||'local';
  if(!allowed(ip))return json({error:'Too many searches. Try again in a minute.'},429);
+ if(!env.GEOAPIFY_API_KEY){
+  let {lat,lon}=body;
+  if(hasZip){
+   const centers={'80202':[39.74911,-104.99459],'80129':[39.547,-105.012]};
+   if(centers[zip])[lat,lon]=centers[zip];
+   else try{
+    const res=await fetcher('https://api.zippopotam.us/us/'+zip,{signal:AbortSignal.timeout(5000)});
+    if(res.status===404)return json({error:'ZIP code not found. Try your location.'},404);
+    const point=(await res.json()).places[0];
+    lat=Number(point.latitude);lon=Number(point.longitude);
+    if(!finite(lat,-90,90)||!finite(lon,-180,180))throw Error();
+   }catch{return json({error:'ZIP lookup unavailable. Use my location or enter your store manually.'},502)}
+  }
+  const stores=metro.filter(r=>r.length===4).map(([name,address,a,b])=>({
+   name,address,category:name.includes('Guiry')?'Paint & supplies':'Hardware & tools',distance:distanceMiles(lat,lon,a,b)
+  })).filter(r=>r.distance<=radius).sort((a,b)=>a.distance-b.distance);
+  return json({stores,local:true,limited:false});
+ }
  async function api(path,params){
   const u=new URL('https://api.geoapify.com/'+path);
   for(const [k,v] of Object.entries({...params,apiKey:env.GEOAPIFY_API_KEY}))u.searchParams.set(k,String(v));

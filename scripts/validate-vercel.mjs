@@ -9,3 +9,4 @@ assert.deepEqual(JSON.parse(tiers),[{name:'Dart',base:25},{name:'Darts',base:45}
 console.log('Static assets, branded delivery tiers and server price snapshot validated.');
 
 
+if(process.env.VERCEL==='1')await import('./locate-stores.mjs');

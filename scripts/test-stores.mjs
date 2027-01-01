@@ -11,7 +11,14 @@ assert.ok(distanceMiles(lat,lon,lat,lon)===0);
 assert.equal((await call({lat,lon,radius:4})).status,400);
 assert.equal((await call({lat:'39.74',lon,radius:5})).status,400);
 assert.equal((await call({zip:'bad',radius:5})).status,400);
-assert.equal((await call({lat,lon,radius:5},{})).status,503);
+const nearest=await (await call({zip:'80202',radius:3},{})).json();
+assert.ok(nearest.local&&nearest.stores.length>=1);
+const wider=await (await call({zip:'80202',radius:10},{})).json();
+assert.ok(wider.stores.length>nearest.stores.length);
+assert.ok(wider.stores.every((s,i,a)=>s.distance<=10&&(!i||s.distance>=a[i-1].distance)));
+assert.ok((await (await call({lat,lon,radius:5},{})).json()).stores.length);
+assert.ok((await (await call({zip:'80129',radius:3},{})).json()).stores.length);
+assert.equal((await (await call({lat:0,lon:0,radius:50},{})).json()).stores.length,0);
 assert.equal((await call({lat,lon,radius:5},undefined,undefined,{origin:'https://foreign.example'})).status,403);
 let calls=0;
 let result=await call({zip:'80202',radius:5},undefined,async u=>{

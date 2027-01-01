@@ -34,7 +34,7 @@ async function findStores(origin){
   if(gen!==storeGeneration)return;
   if(!r.ok)throw new Error(data.error||'Store search unavailable.');
   const stores=Array.isArray(data.stores)?data.stores:[];
-  storeStatus(stores.length?stores.length+(data.limited?' or more':'')+' stores within '+radius+' miles · '+(origin.zip?'ZIP '+origin.zip:'your location'):'No mapped stores found within '+radius+' miles. Increase the radius or enter your store manually.');
+  storeStatus(stores.length?stores.length+(data.limited?' or more':'')+(stores.length===1?' store within ':' stores within ')+radius+' miles · '+(origin.zip?'ZIP '+origin.zip:'your location'):'No mapped stores found within '+radius+' miles. Increase the radius or enter your store manually.');
   for(const store of stores){
    const b=document.createElement('button');b.type='button';b.className='store-result';b.dataset.store=store.name+' · '+store.address;
    b.setAttribute('aria-pressed',String(b.dataset.store===storeSelected));
@@ -42,7 +42,7 @@ async function findStores(origin){
    name.textContent=store.name;address.textContent=store.address+' · '+store.category;dist.className='store-distance';dist.textContent=store.distance.toFixed(1)+' mi';
    info.append(name,address);b.append(info,dist);b.onclick=()=>chooseNearbyStore(store);results.append(b);
   }
-  results.hidden=!stores.length;storeEl('storeCredit').hidden=false;
+  results.hidden=!stores.length;storeEl('storeCredit').hidden=!!data.local;
  }catch(e){if(gen===storeGeneration&&e.name!=='AbortError')storeStatus(e.message||'Unable to find stores. Enter your store manually.')}
 }
 function searchStoreZIP(){
@@ -53,6 +53,7 @@ function searchStoreZIP(){
 storeEl('storeGPS').onclick=()=>{
  if(!navigator.geolocation){storeStatus('Location is unavailable. Enter your job site ZIP code.');return}
  const gen=++storeGeneration;storeController?.abort();storeEl('storeGPS').disabled=true;
+ storeEl('storeResults').hidden=true;storeEl('storeCredit').hidden=true;
  storeStatus('Allow location access to find nearby stores.');
  navigator.geolocation.getCurrentPosition(p=>{
   storeEl('storeGPS').disabled=false;if(gen!==storeGeneration)return;
@@ -64,7 +65,18 @@ storeEl('storeGPS').onclick=()=>{
 };
 storeEl('storeZipSearch').onclick=searchStoreZIP;
 storeEl('storeZip').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchStoreZIP()}});
-storeEl('storeRadius').addEventListener('change',()=>{if(storeOrigin)findStores(storeOrigin)});
+const zipField=storeEl('storeZip');
+zipField.addEventListener('input',()=>{
+ storeGeneration++;storeController?.abort();storeOrigin=null;
+ storeEl('storeResults').hidden=true;storeEl('storeCredit').hidden=true;
+ storeStatus('Enter your five-digit ZIP or use your location.');
+ if(/^\d{5}$/.test(zipField.value.trim()))searchStoreZIP();
+});
+storeEl('storeRadius').addEventListener('change',()=>{
+ if(zipField.value.trim())searchStoreZIP();
+ else if(storeOrigin)findStores(storeOrigin);
+ else storeEl('storeGPS').click();
+});
 for(const id of ['supplier','other','shopStore','branch']){
  storeEl(id).addEventListener('input',()=>{
   const value=shopping()?(storeEl('shopStore').value==='specific'?storeEl('branch').value:''):(storeEl('supplier').value==='other'?storeEl('other').value:'');
