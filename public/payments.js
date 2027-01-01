@@ -46,7 +46,7 @@ async function attachStripeCheckout(r){
   clearTimeout(pending);
   status.innerHTML='<button type="button" class="primary wide" disabled>Authorize payment</button>';
   const values=inputs.map(input=>input.value.trim());
-  if(values.some(v=>!/^\\d{1,4}(?:\\.\\d{1,2})?$/.test(v)||Number(v)<=0)){
+  if(values.some(v=>!/^[0-9]{1,4}(?:[.][0-9]{1,2})?$/.test(v)||Number(v)<=0)){
    status.insertAdjacentHTML('afterbegin','<small>Enter a positive price for each item to see your authorization total.</small>');return;
   }
   missing.forEach((i,j)=>o.parts[i].unitEstimate=Math.round(Number(values[j])*100));
