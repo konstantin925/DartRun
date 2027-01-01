@@ -119,6 +119,27 @@ export async function handleAccounts(req,env=process.env,f=fetch){
   let b;try{b=JSON.parse(raw)}catch{throw fail('Invalid request.')}
   if(!accountsEnabled(env))return b?.act==='identity'?reply({enabled:false,customer:null}):reply({error:'Customer accounts are not enabled yet.'},503);
   if(req.headers.get('origin')!==origin(env))throw fail('Open DartRun directly.',403);
+  if(b?.act==='forgot-password'){
+   const address=normalized(b.email);
+   if(!email(address))throw fail('Enter a valid email address.');
+   const r=await call(env,f,'/auth/v1/recover?redirect_to='+encodeURIComponent(origin(env)+'/account.html'),{method:'POST',body:{email:address}});
+   checkMail(r);
+   if(!r.ok&&r.data?.error_code!=='user_not_found')throw fail('Unable to request a reset link. Please try later.',503);
+   return reply({message:'If this email is registered, check your inbox and spam folder for a password reset link.'});
+  }
+  if(b?.act==='reset-password'){
+   if(typeof b.password!=='string'||b.password.length<8||b.password.length>72)throw fail('Use 8–72 characters.');
+   const expired='This link is invalid or expired. Request a new password reset link.';
+   if(!await userFor(env,f,b.token))throw fail(expired,401);
+   const r=await call(env,f,'/auth/v1/user',{method:'PUT',token:b.token,body:{password:b.password}});
+   if(!r.ok){
+    if(r.status===401||r.status===403)throw fail(expired,401);
+    if(r.status===422)throw fail('Choose a stronger password different from your previous one.');
+    throw fail('Could not change the password. Please try again later.',503);
+   }
+   try{await call(env,f,'/auth/v1/logout?scope=global',{method:'POST',token:b.token})}catch{}
+   return reply({message:'Password updated. Sign in with your new password.'},200,clearCookies());
+  }
   if(b?.act==='signup'){
    const name=normalized(b.username),address=normalized(b.email);
    if(!username(name)||!email(address)||typeof b.password!=='string'||b.password.length<8||b.password.length>72)throw fail('Use a 3–30 character username, valid email and password of 8–72 characters.');
