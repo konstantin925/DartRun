@@ -13,6 +13,7 @@ function dbConfig(env){
  return {url:url.replace(/\/$/,''),key};
 }
 function site(env){
+ if(env.VERCEL==='1'||env.NODE_ENV==='production')return 'https://www.dartrun.app';
  const url=env.DARTRUN_SITE_URL||'';
  if(!/^https:\/\/[a-zA-Z0-9.-]+\/?$/.test(url))throw fail('Test dispatch site URL is not configured.',503);
  return url.replace(/\/$/,'');
