@@ -237,7 +237,7 @@ function paymentNote(r){
 }
 async function review(){
  let r=draft();try{r=await prepareReturnDraft(r)}catch(e){notify(e.message);go('details',true);return}if(screen!=='review')return;const hold=r.pm==='pending';
- $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 4 of 4 <span class="meter three"><b></b><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
+ $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 4 of 4 <span class="meter complete"><b></b><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
  <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${loads[r.type].name}</strong><small>${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
  ${hold?'<div class="pending">Your project manager reviews and pays in My runs.</div>':''}
  ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
