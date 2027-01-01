@@ -9,3 +9,5 @@
 @media(max-width:690px){.account-main{margin:22px auto 45px}.account-head{min-height:64px}.owner-layout{grid-template-columns:1fr}.account-title{gap:10px}.profile-card .primary{font-size:.92rem;padding:8px 12px}.account-title h1{font-size:1.9rem}}
 
 .verification-help{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}.verification-help summary{font-weight:700;color:var(--teal);cursor:pointer;font-size:.94rem}.verification-help .account-form{margin-top:15px}
+
+.account-live{margin-top:14px;padding:13px;border:1px solid #b9dce3;border-radius:12px;background:#f2fcfd}.account-live>strong{display:block}.account-live p{margin:6px 0;color:#126476;font-weight:700}.account-live-map{height:250px;min-height:220px;border-radius:10px;overflow:hidden;background:#eaf1f4}.account-live small{display:block;margin-top:8px;color:var(--muted)}
