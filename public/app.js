@@ -190,6 +190,14 @@ $('#returnType').onchange=()=>{syncReturns();refreshQuote();clearErrors()};
 const errors={supplier:'Choose a supply house.',other:'Enter the store name and address.',ticket:'Enter your pickup order number.',items:'Tell us what to pick up.',site:'Enter the job site address.'};
 function validate(){
  clearErrors();
+ for(const [id,msg] of [['contactName','Enter your name.'],['contactPhone','Enter a mobile number where the driver can reach you.']]){
+  if(!get(id))return invalid($('#'+id),msg);
+ }
+ const phone=get('contactPhone');
+ if(!/^[+()\d.\-\s]+$/.test(phone)||!/^\d{10}$/.test(phone.replace(/\D/g,''))&&!/^1\d{10}$/.test(phone.replace(/\D/g,'')))return invalid($('#contactPhone'),'Enter a valid 10-digit US mobile number.');
+ const email=get('contactEmail');
+ if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return invalid($('#contactEmail'),'Check the email address.');
+
  if(shopping()&&!checkShop())return false;
  if(returning()){
   if($('#returnPhoto').files[0]&&$('#returnPhoto').files[0].size>5*1024*1024)return invalid($('#returnPhoto'),'Choose a photo under 5 MB.');
@@ -209,7 +217,7 @@ form.onsubmit=beginCheckout;
 function draft(){
  const source=shopping()?shoppingData():{pickup:get('supplier')==='other'?get('other'):get('supplier'),...(returning()?{returnType:get('returnType'),ticket:get('returnRef'),items:get('returnItems'),...(get('returnType')==='exchange'?{correctItem:get('correctItem'),exchangeRef:get('exchangeRef')}:{})}:{ticket:get('ticket'),items:get('items')})};
  const {load}=refreshTier();
- return {type,returnType:returning()?get('returnType'):undefined,correctItem:returning()?get('correctItem'):'',exchangeRef:returning()?get('exchangeRef'):'',load,...source,site:get('site'),notes:get('notes'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
+ return {type,returnType:returning()?get('returnType'):undefined,correctItem:returning()?get('correctItem'):'',exchangeRef:returning()?get('exchangeRef'):'',load,...source,site:get('site'),notes:get('notes'),contactName:get('contactName'),contactPhone:get('contactPhone'),contactEmail:get('contactEmail'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
 }
 function stop(symbol,label,headline,sub){
  return `<div class="line"><i class="bubble">${icon(symbol)}</i><div><small>${label}</small><strong>${esc(headline)}</strong>${sub?'<span class="muted">'+esc(sub)+'</span>':''}</div></div>`
@@ -218,14 +226,15 @@ function route(r){
  if(r.returnType)return '<div class="route">'+stop('pin','Collect from job site',r.site,r.notes)+stop('package','Return these items',r.items,'Receipt / RMA: '+r.ticket)+stop('store','Return to',r.pickup,'Subject to store approval')+(r.returnType==='exchange'?stop('returns','Bring back to the same job site',r.correctItem,r.exchangeRef?'Prepaid pickup #'+r.exchangeRef:'Even exchange'):'')+stop('clock','Requested time',r.when,'One delivery fee')+'</div>';
  return `<div class="route">${r.shop?shopSummary(r):stop('store','Pickup',r.pickup,'Order #'+r.ticket)+stop('package',loads[r.type].name,r.items,tierLoadLabel(r.load))}${stop('pin','Job site',r.site,r.notes)}${stop('clock','Delivery time',r.when,'')}</div>`
 }
+function contactTicket(r){return '<p class="rule"><b>Customer contact</b><br>'+esc(r.contactName)+' · '+esc(r.contactPhone)+(r.contactEmail?' · '+esc(r.contactEmail):'')+'</p>'}
 function reviewItems(r){
- if(r.returnType)return '<h2>'+(r.returnType==='exchange'?'Return &amp; exchange':'Return only')+'</h2>'+route(r)+(r.returnPhoto?.data?'<img class="return-review-photo" src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item">':'');
- if(!r.shop)return '<h2>Review pickup</h2>'+route(r)+(r.returnPhoto?.data?'<img class="return-review-photo" src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item">':'');
+ if(r.returnType)return '<h2>'+(r.returnType==='exchange'?'Return &amp; exchange':'Return only')+'</h2>'+contactTicket(r)+route(r)+(r.returnPhoto?.data?'<img class="return-review-photo" src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item">':'');
+ if(!r.shop)return '<h2>Pick up my order</h2>'+contactTicket(r)+route(r)+(r.returnPhoto?.data?'<img class="return-review-photo" src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item">':'');
  const products=r.parts.map(p=>{
   const detail=p.product?(p.product.unit==='each'?'':esc(p.product.unit)+' · ')+dollars(p.product.cost)+' each':'Confirm price in store';
   return `<li><b class="lineQty">${p.qty} ×</b><div><strong>${esc(partDescription(p))}</strong><small>${detail}</small></div><b class="lineAmount">${p.product?dollars(lineTotal(p)):'Pending'}</b></li>`
  }).join('');
- return `<h2>Review items</h2><ul class="reviewItems">${products}</ul>
+ return `<h2>Shop for me</h2><ul class="reviewItems">${products}</ul>${contactTicket(r)}
  <div class="route">${stop('store','Shop at',r.pickup,'')+stop('pin','Deliver to',r.site,r.notes)+stop('clock','Delivery time',r.when,loads[r.type].name+' · '+tierLoadLabel(r.load))}</div>`
 }
 function paymentRecord(r){
@@ -238,7 +247,7 @@ function paymentNote(r){
 async function review(){
  let r=draft();try{r=await prepareReturnDraft(r)}catch(e){notify(e.message);go('details',true);return}if(screen!=='review')return;const hold=r.pm==='pending';
  $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 3 of 3 <span class="meter three"><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
- <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${loads[r.type].name}</strong><small>${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
+ <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${r.returnType?'RETURNS &amp; EXCHANGES':r.shop?'SHOP FOR ME':'PICK UP MY ORDER'}</strong><small>${loads[r.type].name} · ${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
  ${hold?'<div class="pending">Your project manager reviews and pays in My runs.</div>':''}
  ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
  <div class="demoNotice">Original demo · No money will be charged.</div>
