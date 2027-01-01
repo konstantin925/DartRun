@@ -26,7 +26,7 @@ async function loadHistory(){const r=await api('history');profile(r.customer);or
 el('loginTab').onclick=()=>{mode(false);message()};
 el('signupTab').onclick=()=>{mode(true);message()};
 el('loginForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('password').value;el('password').value='';const r=await api('login',{login:el('login').value,password});profile(r.customer);await loadHistory()})};
-el('signupForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('newPassword').value;el('newPassword').value='';const r=await api('signup',{username:el('username').value,email:el('email').value,password});el('login').value=el('username').value;el('resendEmail').value=el('email').value;mode(false);el('verificationHelp').open=true;message(r.message)})};
+el('signupForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('newPassword').value;el('newPassword').value='';const r=await api('signup',{username:el('username').value,email:el('email').value,password});el('login').value=el('email').value;el('resendEmail').value=el('email').value;mode(false);el('verificationHelp').open=!r.confirmed;message(r.message)})};
 el('resendForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const r=await api('resend-verification',{email:el('resendEmail').value});message(r.message)})};
 el('addressForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const r=await api('save-address',{address:el('address').value});profile(r.customer);message('Saved delivery address updated.')})};
 el('refresh').onclick=e=>task(e.currentTarget,loadHistory);
