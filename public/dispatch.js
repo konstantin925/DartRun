@@ -13,7 +13,27 @@ async function api(act,extra={}){
  if(!r.ok)throw Object.assign(new Error(j.error||'Driver inbox unavailable.'),{status:r.status});
  return j;
 }
+// Driver-only reference aid: no images or customer information are sent automatically.
+function itemChecks(name){
+ const s=String(name||'').toLowerCase();
+ if (/\b(drill|impact driver|battery|charger|combo kit)\b/.test(s)) return 'Check brand, battery platform/voltage, tool type, and whether batteries and charger are included.';
+ if (/\b(emt|conduit|coupling|connector|fitting|elbow|tee|valve|press)\b/.test(s)) return 'Match nominal size, material, connection style, and any required rating (such as rain-tight or press).';
+ if (/\b(capacitor|contactor|thermostat)\b/.test(s)) return 'Match the exact model and electrical ratings on the label. Confirm any uncertain specification with the customer.';
+ if (/\b(screw|fastener|anchor|bolt)\b/.test(s)) return 'Match length, diameter or gauge, head and drive type, finish, and box quantity.';
+ if (/\b(tile|flooring|grout|laminate)\b/.test(s)) return 'Match color, finish, dimensions, product code, and lot if specified.';
+ if (/\b(paint|primer|coating)\b/.test(s)) return 'Match brand, color code, finish, base, and container size.';
+ if (/\b(cable|wire|cat6|cat5e)\b/.test(s)) return 'Match type, gauge or category, conductor count, jacket rating, and length.';
+ return 'Compare the item name, size, model, finish and package quantity with the customer’s request.';
+}
+function partHelp(part,id){
+ const name=String(part?.name||'').trim(),sku=String(part?.sku||'').trim();
+ if(!name)return '';
+ const q=encodeURIComponent([name,sku?'SKU '+sku:''].filter(Boolean).join(' '));
+ const label='Item help for '+name;
+ return '<details class="item-help" data-help-key="'+esc(id)+'"><summary aria-label="'+esc(label)+'"><span class="item-help-icon" aria-hidden="true">?</span> Item help</summary><div class="item-help-body"><strong>What to check</strong><p>'+esc(itemChecks(name))+'</p>'+(sku?'<p class="item-sku">Requested SKU: <b>'+esc(sku)+'</b></p>':'')+'<div class="item-help-links"><a href="https://www.google.com/search?tbm=isch&amp;q='+q+'" target="_blank" rel="noopener noreferrer">View product photos ↗</a><a href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener noreferrer">Find product details ↗</a></div><small>Reference results may differ. Match the requested part; ask the customer before substituting.</small></div></details>';
+}
 function showOrders(orders){
+ const openHelp=new Set([...byId('orders').querySelectorAll('details[data-help-key][open]')].map(el=>el.dataset.helpKey));
  latestOrders=orders;
  if(activeId){
   const active=orders.find(o=>o.id===activeId);
@@ -31,12 +51,13 @@ function showOrders(orders){
   const active=o.payment_state==='authorized'&&!!o.accepted_at&&o.driver_status!=='delivered';
   return '<article class="panel inbox-order"><div class="order-top"><div><h3>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</h3><p class="muted">'+esc(new Date(o.created_at).toLocaleString())+'</p></div><span class="order-status">'+status+'</span></div>'+
   '<b>'+ (d.returnType==='exchange'?'Return &amp; exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'</b><dl class="order-fields">'+field('Delivery tier',tierLabel(d.type))+field('Load',tierLoadLabel(d.load))+field('Customer',d.contactName)+(d.contactPhone?'<div><dt>Customer phone</dt><dd><a href="tel:'+esc(d.contactPhone)+'">'+esc(d.contactPhone)+'</a></dd></div>':'')+(d.contactEmail?'<div><dt>Customer email</dt><dd><a href="mailto:'+esc(d.contactEmail)+'">'+esc(d.contactEmail)+'</a></dd></div>':'')+(d.returnType?field('Collect from job site',d.site)+field('Pickup notes',d.notes)+field('Extra instructions',d.instructions)+field('Return items',d.items)+field('Receipt / RMA',d.ticket)+field('Return to store',d.pickup)+(d.returnType==='exchange'?field('Replacement for same job site',d.correctItem)+field('Replacement pickup',d.exchangeRef||'Even exchange'):'')+field('Requested time',d.when)+(d.returnPhoto?'<div class="dispatch-return-photo"><dt>Customer item photo</dt><dd><img src="'+esc(d.returnPhoto.data)+'" alt="Customer photo of return item"></dd></div>':''): field('Pickup',d.pickup)+field('Order number',d.ticket)+field('Job site',d.site)+field('Delivery time',d.when)+field('Notes',d.notes)+field('Extra instructions',d.instructions)+field('Items',d.items))+'</dl>'+
-  (d.parts?.length?'<ul class="order-items">'+d.parts.map(p=>'<li>'+esc(p.qty)+' × '+esc(p.name)+(p.sku?'<small> · SKU '+esc(p.sku)+'</small>':'')+'</li>').join('')+'</ul>':'')+
+  (d.parts?.length?'<ul class="order-items">'+d.parts.map((p,i)=>'<li><div>'+esc(p.qty)+' × '+esc(p.name)+(p.sku?'<small> · SKU '+esc(p.sku)+'</small>':'')+'</div>'+partHelp(p,o.id+'-'+i)+'</li>').join('')+'</ul>':!d.returnType&&d.items?partHelp({name:d.items},o.id+'-pickup'):'')+
   '<div class="row"><span>Authorized maximum (test)</span><strong>'+dollars(o.service+o.material_limit)+'</strong></div>'+
   (o.payment_state==='authorized'&&!o.accepted_at?'<button class="primary wide" data-accept="'+esc(o.id)+'">Accept run</button>':'')+
   (active?'<button class="secondary wide" data-open-map="'+esc(o.id)+'">'+(activeId===o.id?'Resume run':'Open route &amp; share GPS')+'</button>':'')+
   '<p class="order-notifications">Email: '+state(o.email_state)+' · SMS: '+state(o.sms_state)+'</p></article>'
  }).join(''):'<p class="panel">No authorized orders yet. Complete checkout and refresh.</p>';
+ byId('orders').querySelectorAll('details[data-help-key]').forEach(el=>{el.open=openHelp.has(el.dataset.helpKey)});
  document.querySelectorAll('[data-accept]').forEach(button=>button.onclick=async()=>{
   if(busy)return;busy=true;button.disabled=true;message();
   try{await api('accept',{id:button.dataset.accept});const result=await api('list');if(!loggedIn)return;showOrders(result.orders);const order=latestOrders.find(x=>x.id===button.dataset.accept);if(order)await openDriverMap(order,true)}
@@ -131,14 +152,15 @@ function renderRunTicket(order){
  panel.dataset.stage=String(n);
  const step=n===4?1:0;
  const action=d.returnType?['','Start pickup','Confirm collection','Head to store',d.correctItem?'Confirm exchange and redelivery':'Confirm return']:['','Start trip to store','Confirm store arrival','Head to job site','Confirm delivery'];
- const items=d.parts?.length?d.parts.map(p=>p.qty+' × '+p.name):[d.items||'Confirm materials with customer'];
+ const parts=d.parts?.length?d.parts:[{name:d.items||'Confirm materials with customer'}];
+ const items=parts.map(p=>p.qty?p.qty+' × '+p.name:p.name);
  const checked=new Set();try{JSON.parse(sessionStorage.getItem(key+'-items')||'[]').forEach(i=>checked.add(i))}catch{}
  function draw(){
  const [stop,address]=stops[step];
  const title=n===4&&d.correctItem?'Exchange and deliver replacement':progress(order).label;
  const destination=n===3?'Current stop':n===4&&d.correctItem?'Exchange at':'Next stop';
  const shopping=n===3&&!d.returnType;
- panel.innerHTML='<div class="ticket-kicker" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0"><strong>'+esc(d.returnType?'Returns & exchanges':d.shop?'Shop for me':'Pick up my order')+'</strong><span class="order-status">'+esc(d.when||'')+'</span></div><h2 style="font-size:1.5rem;margin:8px 0">'+esc(title)+'</h2><p class="destination"><small>'+destination+' · '+esc(stop)+'</small>'+esc(address||'Confirm location')+'</p><div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">'+(address&&!/any hardware store/i.test(address)?'<a class="secondary" style="padding:10px" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr='+encodeURIComponent(address)+'">Navigate</a>':'')+(d.contactPhone?'<a class="secondary" style="padding:10px" href="tel:'+esc(d.contactPhone)+'">Call customer</a><a class="secondary" style="padding:10px" href="sms:'+esc(d.contactPhone)+'">Text</a>':'')+'</div>'+(d.returnType?'<p>'+esc([d.items,d.correctItem,d.exchangeRef,d.site].filter(Boolean).join(' · '))+'</p>':'')+(d.ticket?'<p><b>Order / receipt:</b> '+esc(d.ticket)+'</p>':'')+(d.notes||d.instructions?'<p><b>Instructions:</b> '+esc([d.notes,d.instructions].filter(Boolean).join(' · '))+'</p>':'')+(shopping?'<h3>Verify materials</h3>'+items.map((x,i)=>'<label style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #dce5ea"><input style="width:22px;height:22px;min-height:0" type="checkbox" data-item="'+i+'" '+(checked.has(i)?'checked':'')+'>'+esc(x)+'</label>').join(''):'')+'<button id="ticketNext" class="primary wide" style="margin-top:16px">'+action[n]+'</button><p id="stageError" role="alert"></p>'+html;
+ panel.innerHTML='<div class="ticket-kicker" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0"><strong>'+esc(d.returnType?'Returns & exchanges':d.shop?'Shop for me':'Pick up my order')+'</strong><span class="order-status">'+esc(d.when||'')+'</span></div><h2 style="font-size:1.5rem;margin:8px 0">'+esc(title)+'</h2><p class="destination"><small>'+destination+' · '+esc(stop)+'</small>'+esc(address||'Confirm location')+'</p><div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">'+(address&&!/any hardware store/i.test(address)?'<a class="secondary" style="padding:10px" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr='+encodeURIComponent(address)+'">Navigate</a>':'')+(d.contactPhone?'<a class="secondary" style="padding:10px" href="tel:'+esc(d.contactPhone)+'">Call customer</a><a class="secondary" style="padding:10px" href="sms:'+esc(d.contactPhone)+'">Text</a>':'')+'</div>'+(d.returnType?'<p>'+esc([d.items,d.correctItem,d.exchangeRef,d.site].filter(Boolean).join(' · '))+'</p>':'')+(d.ticket?'<p><b>Order / receipt:</b> '+esc(d.ticket)+'</p>':'')+(d.notes||d.instructions?'<p><b>Instructions:</b> '+esc([d.notes,d.instructions].filter(Boolean).join(' · '))+'</p>':'')+(!d.returnType&&n<=3?'<h3 class="ticket-material-title">'+(shopping?'Verify materials':'Materials to collect')+'</h3>'+items.map((x,i)=>'<div class="ticket-material">'+(shopping?'<label class="ticket-material-check"><input type="checkbox" data-item="'+i+'" '+(checked.has(i)?'checked':'')+'><span>'+esc(x)+'</span></label>':'<p class="ticket-material-preview">'+esc(x)+'</p>')+partHelp(parts[i],order.id+'-ticket-'+i)+'</div>').join(''):'')+'<button id="ticketNext" class="primary wide" style="margin-top:16px">'+action[n]+'</button><p id="stageError" role="alert"></p>'+html;
  panel.querySelectorAll('[data-item]').forEach(c=>c.onchange=()=>{const i=Number(c.dataset.item);c.checked?checked.add(i):checked.delete(i);try{sessionStorage.setItem(key+'-items',JSON.stringify([...checked]))}catch{}});
  byId('ticketNext').onclick=async e=>{
   const button=e.currentTarget,err=byId('stageError');

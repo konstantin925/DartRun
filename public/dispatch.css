@@ -38,3 +38,25 @@
 #runTicket input[type=checkbox]{accent-color:#008b99}
 #runTicket .rm-history{margin-top:14px}
 #stageError:not(:empty){color:#ab240a;margin-top:10px}
+
+/* Compact mobile reference card, independent of the verification checkbox. */
+.inbox-order .order-items{display:grid;gap:12px;padding-left:0;list-style:none}
+.inbox-order .order-items li{padding:10px 0;border-bottom:1px solid var(--line)}
+.ticket-material-title{margin:16px 0 4px;font-size:1.05rem}
+.ticket-material{padding:12px 0;border-bottom:1px solid #dce5ea}
+.ticket-material-check{display:flex;align-items:flex-start;gap:10px;line-height:1.4;font-weight:650}
+.ticket-material-check input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+.ticket-material-preview{font-weight:650;margin:0}
+.item-help{margin-top:6px}
+.item-help summary{display:inline-flex;gap:7px;align-items:center;cursor:pointer;color:#006d80;font-size:.88rem;font-weight:700;list-style:none;min-height:38px;padding:5px 9px;border-radius:8px;background:#edf8fa}
+.item-help summary::-webkit-details-marker{display:none}
+.item-help summary::after{content:'+';margin-left:4px;font-size:1rem}
+.item-help[open] summary::after{content:'−'}
+.item-help-icon{display:inline-grid;place-items:center;width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%;font-size:.75rem}
+.item-help-body{margin:8px 0 2px;padding:12px;border:1px solid #c7e0e5;border-radius:10px;background:#f7fcfd;color:#15394a}
+.item-help-body p{margin:5px 0;font-size:.9rem;line-height:1.45}
+.item-help-body .item-sku{overflow-wrap:anywhere}
+.item-help-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.item-help-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 11px;border-radius:8px;background:white;border:1px solid #98c9d2;color:#006d80;text-decoration:none;font-weight:700;font-size:.84rem;line-height:1.3}
+.item-help-body small{display:block;font-size:.77rem;color:#526976;line-height:1.45}
+.item-help summary:focus-visible,.item-help-links a:focus-visible{outline:2px solid #007c9b;outline-offset:3px}
