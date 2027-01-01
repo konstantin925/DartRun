@@ -56,7 +56,7 @@ function orderLoad(){
  const active=shopping()?partsData().filter(p=>p.name):[];
  const units=shopping()?(active.length&&active.every(p=>Number.isSafeInteger(p.qty)&&p.qty>=1&&p.qty<=999)?active.reduce((n,p)=>n+p.qty,0):null):
   ($('#loadCount').value.trim()?$('#loadCount').valueAsNumber:null);
- return {count:units,weightLb:$('#loadWeight').value.trim()?$('#loadWeight').valueAsNumber:null,handling:get('loadHandling')}
+ return {count:units,weightLb:($('#loadWeight').validity.badInput||$('#loadWeight').value.trim())?$('#loadWeight').valueAsNumber:null,handling:get('loadHandling')}
 }
 function refreshTier(){
  const load=orderLoad(),assessment=DartRunTierPolicy.assess(load);
@@ -64,9 +64,9 @@ function refreshTier(){
  $('#pickupCountField').hidden=shopping();$('#shopCountField').hidden=!shopping();
  $('#shopCount').textContent=DartRunTierPolicy.countOK(load.count)?load.count+' '+(load.count===1?'unit':'units'):'Add items above';
  const label=loads[type].name,previous=loads[chosenType].name;
- const heading=assessment.capacity?'Capacity check needed':assessment.hasEstimate?(type!==chosenType?'Changed from '+previous+' to '+label+(assessment.valid?'':' (estimate)'):label+(assessment.valid?' is the correct tier':' · estimated tier')):'Your tier will be calculated automatically';
- const detail=assessment.valid?tierLoadLabel(load)+' · Based on count, weight and size.':
-  assessment.capacity?assessment.error:assessment.hasEstimate?assessment.error:'Enter quantity and weight to confirm your tier.';
+ const heading=assessment.capacity?'Capacity check needed':assessment.hasEstimate?(type!==chosenType?'Changed from '+previous+' to '+label+(assessment.valid?'':' (estimate)'):label+(assessment.valid&&load.weightLb!=null?' is the correct tier':' · estimated tier')):'Your tier will be calculated automatically';
+ const detail=assessment.valid?tierLoadLabel(load)+(load.weightLb==null?' · Based on count and size.':' · Based on count, weight and size.'):
+  assessment.capacity?assessment.error:assessment.hasEstimate?assessment.error:'Enter quantity to estimate your tier.';
  const status=$('#loadStatus'),message='<strong>'+esc(heading)+'</strong><small>'+esc(detail)+'</small>';
  if(status.innerHTML!==message)status.innerHTML=message;
  status.classList.toggle('needs-review',assessment.capacity);
