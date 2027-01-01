@@ -237,7 +237,7 @@ function paymentNote(r){
 }
 async function review(){
  let r=draft();try{r=await prepareReturnDraft(r)}catch(e){notify(e.message);go('details',true);return}if(screen!=='review')return;const hold=r.pm==='pending';
- $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 4 of 4 <span class="meter complete"><b></b><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
+ $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 3 of 3 <span class="meter three"><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
  <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${loads[r.type].name}</strong><small>${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
  ${hold?'<div class="pending">Your project manager reviews and pays in My runs.</div>':''}
  ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
@@ -272,13 +272,12 @@ function render(){
  screen=location.hash.slice(1);
  if(last==='gps')gpsClose();
  if(/^gps(?:-[0-9]+)?$/.test(screen))screen='gps';
- if(!['start','tier','returns','details','review','runs','dispatch','gps'].includes(screen))screen='start';
+ if(!['start','returns','details','review','runs','dispatch','gps'].includes(screen))screen='start';
  if(screen==='review'&&!validate()){go('details',true);if(shopping())promptMissing();return}
  if(last!==screen)filter='all';
- for(const id of ['start','returns','details','review','board','gps'])$('#'+id).hidden=id!==(isBoard()?'board':screen==='tier'?'start':screen);
+ for(const id of ['start','returns','details','review','board','gps'])$('#'+id).hidden=id!==(isBoard()?'board':screen);
  all('nav a').forEach(a=>a.dataset.tab===(isBoard()||screen==='gps'?screen:'new')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(screen==='details')updateDetails();
- if(screen==='tier'){document.getElementById('serviceStep').hidden=true;document.getElementById('tierStep').hidden=false;refreshTier()}else{document.getElementById('serviceStep').hidden=false;document.getElementById('tierStep').hidden=true}
  if(screen==='returns'){setMode('returns');$('#returns h1').focus({preventScroll:true})}
  if(screen==='gps')gpsOpen(runs.find(r=>'#gps-'+r.id===location.hash));
  if(screen==='review')review();
@@ -400,8 +399,6 @@ document.addEventListener('click',ev=>{
  case 'removePart':clearErrors();$('#parts').dataset.sample='';b.closest('.part').remove();numberParts();relist();break;
  case 'sample':sample(true);break;
  case 'fill':sample(false);break;
- case 'continueTier':if(mode==='returns'){notify('Add your return details first.');go('returns')}else go('tier');break;
- case 'backService':go('start');break;
  case 'choose':chosenType=Number(b.dataset.type);type=chosenType;go('details');break;
  case 'ticket':popup('Find your order number','<p>Look for the order number on your store receipt or confirmation email. The driver uses it at the pickup counter.</p><p>For this demo, try <b>WC-1048</b>.</p><button class="primary wide" data-act="close">Got it</button>');break;
  case 'recent':$('#site').value=runs[0].site;$('#notes').value=runs[0].notes||'';clearErrors();$('#site').focus();break;
