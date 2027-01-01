@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import {createHash,createHmac} from 'node:crypto';
 import {handlePayments,quote} from '../server/payments.js';
-import {handleDispatch,handleStripeWebhook,verifyStripeSignature} from '../server/dispatch.js';
+import {dispatchDetails,handleDispatch,handleStripeWebhook,verifyStripeSignature} from '../server/dispatch.js';
 const origin='https://dart.example',token='a'.repeat(64),id=createHash('sha256').update(token).digest('hex'),pi='pi_1234567890';
 const env={DARTRUN_DISPATCH:'1',DARTRUN_SITE_URL:origin,STRIPE_SECRET_KEY:'sk_test_mock',STRIPE_WEBHOOK_SECRET:'whsec_mock',SUPABASE_URL:'https://example.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_mock',DARTRUN_DRIVER_PASSWORD:'example-password-never-use',RESEND_API_KEY:'mock',DARTRUN_DRIVER_EMAIL:'driver@example.invalid',DARTRUN_FROM_EMAIL:'DartRun <test@example.invalid>',TWILIO_ACCOUNT_SID:'ACmock',TWILIO_AUTH_TOKEN:'mock',TWILIO_FROM_NUMBER:'+15555550100',DARTRUN_DRIVER_PHONE:'+15555550101'};
-const order={type:0,load:{count:2,weightLb:10,handling:'standard'},shop:true,asap:true,parts:[{sku:'196197',qty:2}],details:{pickup:'Any hardware store nearby',site:'Sample site',notes:'Test only',when:'ASAP',parts:[{name:'Sample part'}]}};
+const order={type:0,load:{count:2,weightLb:10,handling:'standard'},shop:true,asap:true,parts:[{sku:'196197',qty:2}],details:{contactName:'Test Customer',contactPhone:'+15555550123',contactEmail:'customer@example.invalid',pickup:'Any hardware store nearby',site:'Sample site',notes:'Test only',when:'ASAP',parts:[{name:'Sample part'}]}};
 const q=quote(order);
+const pickupOrder={...order,shop:false,parts:[],details:{...order.details,pickup:'Rexel Denver',ticket:'WC-1048',items:'Three packs of EMT connectors',parts:[]}};
+const pickupDetails=dispatchDetails(pickupOrder,quote(pickupOrder));
+assert.equal(pickupDetails.shop,false);assert.equal(pickupDetails.ticket,'WC-1048');assert.equal(pickupDetails.contactPhone,'+15555550123');
 let row,meta,mail=0,sms=0,piState='requires_capture',checkout=0,failSms=false;
 const fake=async(url,opts={})=>{
  const u=new URL(url),method=opts.method||'GET';
@@ -31,8 +34,8 @@ const fake=async(url,opts={})=>{
   assert.equal(u.pathname,'/v1/payment_intents/'+pi);
   return Response.json(intent());
  }
- if(u.host==='api.resend.com'){mail++;assert.equal(JSON.parse(opts.body).to[0],env.DARTRUN_DRIVER_EMAIL);assert(opts.headers['Idempotency-Key'].includes(id));assert(!JSON.parse(opts.body).text.includes('Sample site'));return Response.json({id:'queued'})}
- if(u.host==='api.twilio.com'){sms++;assert.equal(opts.body.get('To'),env.DARTRUN_DRIVER_PHONE);assert(opts.body.get('Body').includes('TEST'));return Response.json({}, {status:failSms?400:201})}
+ if(u.host==='api.resend.com'){mail++;assert.equal(JSON.parse(opts.body).to[0],env.DARTRUN_DRIVER_EMAIL);assert(opts.headers['Idempotency-Key'].includes(id));const text=JSON.parse(opts.body).text;assert(!text.includes('Sample site'));assert(text.includes('SHOP FOR ME — driver shops for listed items'));assert(text.includes('Customer: Test Customer'));assert(text.includes('Customer phone: +15555550123'));return Response.json({id:'queued'})}
+ if(u.host==='api.twilio.com'){sms++;assert.equal(opts.body.get('To'),env.DARTRUN_DRIVER_PHONE);const text=opts.body.get('Body');assert(text.includes('TEST'));assert(text.includes('SHOP FOR ME'));assert(text.includes('Test Customer +15555550123'));return Response.json({}, {status:failSms?400:201})}
  throw Error('Unexpected endpoint');
 };
 function intent(){return {id:pi,livemode:false,metadata:meta,capture_method:'manual',currency:'usd',amount:q.total,amount_capturable:piState==='requires_capture'?q.total:0,status:piState}}
