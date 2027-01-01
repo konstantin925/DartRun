@@ -9,7 +9,7 @@
 <link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
 <script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
-<script src="art.js" defer></script><script src="tiers.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"></head>
+<script src="art.js" defer></script><script src="tiers.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="returns.js" defer></script><script src="app.js" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"></head>
 <body>
 <header><div class="wrap head">
 <a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
@@ -50,9 +50,9 @@
 <div class="modes" role="group" aria-label="Delivery service">
 <button data-act="mode" data-mode="pickup" aria-pressed="true"><i data-icon="store"></i><span>Pick up my order<small>My order is ready at the supply house.</small></span><b class="radio"></b></button>
 <button data-act="mode" data-mode="shop" aria-pressed="false"><i data-icon="cart"></i><span>Shop for me<small>Buy exact quantities at a hardware store.</small></span><b class="radio"></b></button>
-<button data-act="mode" data-mode="returns" aria-pressed="false"><i data-icon="returns"></i><span>Return &amp; exchange<small>We’ll return your item and bring back a replacement if needed.</small></span><b class="radio"></b></button>
+<a class="return-service-link" href="#returns"><i data-icon="returns"></i><span>Returns &amp; Exchanges<small>Return an item or get the correct replacement.</small></span><b aria-hidden="true">›</b></a>
 </div>
-<p class="rule" id="returnPlan" hidden>One store, one job site, one delivery fee. Choose your tier below, then tell us what to return.</p>
+
 <div class="between sizeHeading"><h3>Choose a delivery tier</h3><button data-act="sizes" class="text"><i data-icon="help"></i>Help me choose</button></div>
 <div class="choices" id="choices"></div>
 <p class="tier-policy-note">We automatically use the higher tier when quantity, weight or size requires it. One box, pack or roll counts as one unit.</p>
@@ -66,6 +66,7 @@
 </section>
 <div class="hintbar"><span class="demo">Tier prices cover delivery only.</span><span class="demo"><i data-icon="info"></i>Demo only. No charges or real deliveries.</span></div>
 </section></div>
+<section id="returns" hidden class="wrap inner"><div class="return-page"><a class="text return-back" href="#start">← Back to services</a><div class="return-page-heading"><span class="return-mark" data-icon="returns"></span><div><div class="step">DARTRUN RETURNS</div><h1 tabindex="-1">Return an item. Get the right one.</h1><p>Tell us what to pick up, where it goes and when you need the replacement.</p></div></div><div class="return-steps"><span>1. Pickup</span><span>2. Store return</span><span>3. Replacement to your site</span></div><p class="rule">One delivery fee covers the return and replacement run. The store handles the merchandise refund or any price difference.</p><div class="return-quick"><label for="returnQuickSite">Job site pickup address</label><input id="returnQuickSite" maxlength="150" placeholder="Where should we pick up the item?"><label for="returnQuickWhen">When do you need the run?</label><select id="returnQuickWhen"><option value="ASAP">ASAP</option><option value="time">Choose a delivery time on the next page</option></select><button class="primary return-continue" data-act="startReturn">Continue to return details</button></div></div></section>
 <section id="details" hidden class="wrap inner">
 <div class="heading">
 <div><div class="step">Step 2 of 3 <span class="meter two"><b></b><b></b><b></b></span></div><h1 tabindex="-1">Delivery details</h1></div>
@@ -90,20 +91,21 @@
 <div id="extra" hidden><label for="other">Store name and address</label><input id="other" placeholder="Store, street and city" maxlength="150"></div>
 <div id="returnFields" hidden>
 <p class="rule">We pick up at your job site and return to the original store. Have the receipt ready and confirm the store accepts third-party returns.</p>
-<label for="returnRef">Receipt or return authorization number</label>
+<label for="returnRef">Receipt or return authorization number <span>(optional)</span></label>
 <input id="returnRef" maxlength="40" placeholder="Receipt number or RMA">
 <label for="returnItems">What are we returning?</label>
-<input id="returnItems" maxlength="190" placeholder="Quantity, item, size and reason for return">
+<input id="returnItems" required maxlength="190" placeholder="Quantity, item, size and reason for return">
 <label for="returnType">After the return</label>
 <select id="returnType"><option value="return">Return only</option><option value="exchange">Bring back the correct item · no extra delivery fee</option></select>
 <div id="exchangeFields" hidden>
 <label for="correctItem">What should we bring back?</label>
-<input id="correctItem" maxlength="190" placeholder="Quantity, exact part, size and SKU">
+<input id="correctItem" required maxlength="190" placeholder="Quantity, exact part, size and SKU">
 <label for="exchangeRef">Replacement pickup number (if prepaid)</label>
 <input id="exchangeRef" maxlength="40" placeholder="Leave blank for an even exchange">
 <small>We’ll bring the replacement back to the same job site. Arrange an even exchange or pay any difference directly with the store before pickup.</small>
 </div>
 <small>The store decides eligibility and handles refunds. DartRun charges one delivery fee.</small>
+<label for="returnPhoto">Photo of the item <span>(optional)</span></label><input id="returnPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><small>One photo, up to 5 MB. Don’t include payment cards or personal documents.</small><div id="returnPhotoPreview" class="return-photo-preview" hidden></div>
 </div>
 <div id="prepaidFields"><div class="orderLabel"><label for="ticket">Order number</label><button type="button" class="inlineHelp" aria-label="Where is the order number?" data-act="ticket"><i data-icon="help"></i></button></div>
 <input id="ticket" maxlength="40" required placeholder="On the receipt or order email">

@@ -44,8 +44,9 @@ function paymentInfo(r){
 function price(r){
  const {sum,delivery,total,count,unknown}=estimateData(r);
  const row=(title,value)=>'<div class="row"><span>'+title+'</span><strong>'+value+'</strong></div>';
+ const returnTrip=r.returnType?'<div class="return-review"><b>'+ (r.returnType==='exchange'?'Return & replacement':'Return only')+'</b><p>Collect from '+esc(r.site)+' · return to '+esc(r.pickup)+'</p>'+ (r.returnType==='exchange'?'<p>Bring back '+esc(r.correctItem)+' to the same job site</p>':'')+'</div>':'';
  const materials=r.shop&&(count||unknown)?row(unknown&&count?'Priced items':'Materials',count?dollars(sum):'Price pending'):'';
- return materials+row('Delivery',dollars(r.base*100))+(r.rush?row('ASAP',dollars(r.rush*100)):'')+
+ return returnTrip+materials+row('Delivery',dollars(r.base*100))+(r.rush?row('ASAP',dollars(r.rush*100)):'')+
  (unknown?'<p class="awaitingPrice">'+unknown+(unknown===1?' item needs':' items need')+' a store price. Only delivery is included in this demo payment.</p>':'')+
  '<div class="row total"><span>'+(unknown?'Delivery only':count?'Estimated total':'Delivery total')+'</span><strong>'+dollars(unknown?delivery:total)+'</strong></div>'+
  (count&&!unknown?'<small>Before tax. Final materials cost comes from the receipt.</small>':r.returnType?'<small>One delivery fee. Store refunds and price differences are handled separately.</small>':!r.shop?'<small>Pay the store separately for materials.</small>':'')
@@ -99,7 +100,7 @@ function fill(){
   $('#pm').checked=false
  }else{
   $('#supplier').value='other';$('#other').value='Rexel Denver · 425 Quivas St';$('#items').dataset.sample='yes';
-  if(returning()){$('#returnRef').value='WC-1048';$('#returnItems').value=loads[type].items}
+  if(returning()){$('#returnItems').value=loads[type].items}
   $('#ticket').value='WC-1048';$('#items').value=loads[type].items;
  }
  $('#site').value='1550 Market St, Denver, CO';$('#notes').value='Meet at the north gate';
@@ -115,17 +116,19 @@ function repeat(r){
  }else{
   const opt=[...$('#supplier').options].find(o=>o.value===r.pickup);
   $('#supplier').value=opt?r.pickup:'other';if(!opt)$('#other').value=r.pickup;
-  if(r.returnType){$('#returnType').value=r.returnType;$('#returnItems').value=r.items;$('#correctItem').value=r.correctItem||''}else $('#items').value=r.items
+  if(r.returnType){$('#returnType').value=r.returnType;$('#returnItems').value=r.items;$('#correctItem').value=r.correctItem||'';$('#exchangeRef').value=r.exchangeRef||''}else $('#items').value=r.items
  }
  $('#site').value=r.site;$('#notes').value=r.notes||'';
  if(r.when==='ASAP')setTiming('ASAP');
  else if(r.deliverBy>Date.now())setTiming('time',r.deliverBy);
+ if(r.returnType){$('#returnRef').value=r.ticket||'';$('#exchangeRef').value=r.exchangeRef||''}
  go('details');notify(r.returnType?'Enter your new receipt number.':r.shop?'Check the items and delivery address.':'Enter the new order number.')
 }
 function clearErrors(){all('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));$('#problem').hidden=true;$('#problem').removeAttribute('aria-labelledby')}
 function updateDetails(){
  setMode(mode);$('#details .sample').hidden=(shopping()?partsData().some(p=>p.name):!!get('ticket'))&&!!get('site');
  $('#details .sample').hidden=returning()||$('#details .sample').hidden;
+ if(returning()&&!$('#returnPhoto').files.length)$('#returnPhotoPreview').hidden=true;
  $('#items').placeholder='Example: '+loads[type].items;
  $('#recent').innerHTML=runs.length?`<button type="button" data-act="recent" class="text">Use last site · ${esc(runs[0].site)}</button>`:'';
  toggleStore();refreshQuote();clearErrors()
@@ -142,7 +145,8 @@ function validate(){
  clearErrors();
  if(shopping()&&!checkShop())return false;
  if(returning()){
-  for(const [id,msg] of [['returnRef','Enter the receipt or return authorization number.'],['returnItems','Describe the item to return.'],['correctItem','Describe the exact replacement item.']]){
+  if($('#returnPhoto').files[0]&&$('#returnPhoto').files[0].size>5*1024*1024)return invalid($('#returnPhoto'),'Choose a photo under 5 MB.');
+  for(const [id,msg] of [['returnItems','Describe the item to return.'],['correctItem','Describe the exact replacement item.']]){
    if($('#'+id).required&&!get(id))return invalid($('#'+id),msg);
   }
  }
@@ -158,7 +162,7 @@ form.onsubmit=beginCheckout;
 function draft(){
  const source=shopping()?shoppingData():{pickup:get('supplier')==='other'?get('other'):get('supplier'),...(returning()?{returnType:get('returnType'),ticket:get('returnRef'),items:get('returnItems'),...(get('returnType')==='exchange'?{correctItem:get('correctItem'),exchangeRef:get('exchangeRef')}:{})}:{ticket:get('ticket'),items:get('items')})};
  const {load}=refreshTier();
- return {type,load,...source,site:get('site'),notes:get('notes'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
+ return {type,returnType:returning()?get('returnType'):undefined,correctItem:returning()?get('correctItem'):'',exchangeRef:returning()?get('exchangeRef'):'',load,...source,site:get('site'),notes:get('notes'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
 }
 function stop(symbol,label,headline,sub){
  return `<div class="line"><i class="bubble">${icon(symbol)}</i><div><small>${label}</small><strong>${esc(headline)}</strong>${sub?'<span class="muted">'+esc(sub)+'</span>':''}</div></div>`
@@ -169,7 +173,7 @@ function route(r){
 }
 function reviewItems(r){
  if(r.returnType)return '<h2>'+(r.returnType==='exchange'?'Return &amp; exchange':'Return only')+'</h2>'+route(r);
- if(!r.shop)return '<h2>Review pickup</h2>'+route(r);
+ if(!r.shop)return '<h2>Review pickup</h2>'+route(r)+(r.returnPhoto?.data?'<img class="return-review-photo" src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item">':'');
  const products=r.parts.map(p=>{
   const detail=p.product?(p.product.unit==='each'?'':esc(p.product.unit)+' · ')+dollars(p.product.cost)+' each':'Confirm price in store';
   return `<li><b class="lineQty">${p.qty} ×</b><div><strong>${esc(partDescription(p))}</strong><small>${detail}</small></div><b class="lineAmount">${p.product?dollars(lineTotal(p)):'Pending'}</b></li>`
@@ -184,8 +188,8 @@ function paymentRecord(r){
 function paymentNote(r){
  return r.payment?.demo?'<small class="demoPaid">'+icon('check',16)+' Demo payment · '+dollars(r.payment.cents)+(r.payment.deliveryOnly?' delivery only':'')+' · No charge</small>':''
 }
-function review(){
- const r=draft(),hold=r.pm==='pending';
+async function review(){
+ let r=draft();try{r=await prepareReturnDraft(r)}catch(e){notify(e.message);go('details',true);return}if(screen!=='review')return;const hold=r.pm==='pending';
  $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 3 of 3 <span class="meter three"><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
  <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${loads[r.type].name}</strong><small>${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
  ${hold?'<div class="pending">Your project manager reviews and pays in My runs.</div>':''}
@@ -217,12 +221,13 @@ function render(){
  screen=location.hash.slice(1);
  if(last==='gps')gpsClose();
  if(/^gps(?:-[0-9]+)?$/.test(screen))screen='gps';
- if(!['start','details','review','runs','dispatch','gps'].includes(screen))screen='start';
+ if(!['start','returns','details','review','runs','dispatch','gps'].includes(screen))screen='start';
  if(screen==='review'&&!validate()){go('details',true);if(shopping())promptMissing();return}
  if(last!==screen)filter='all';
- for(const id of ['start','details','review','board','gps'])$('#'+id).hidden=id!==(isBoard()?'board':screen);
+ for(const id of ['start','returns','details','review','board','gps'])$('#'+id).hidden=id!==(isBoard()?'board':screen);
  all('nav a').forEach(a=>a.dataset.tab===(isBoard()||screen==='gps'?screen:'new')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(screen==='details')updateDetails();
+ if(screen==='returns')$('#returns h1').focus({preventScroll:true});
  if(screen==='gps')gpsOpen(runs.find(r=>'#gps-'+r.id===location.hash));
  if(screen==='review')review();
  if(isBoard()){showBoard();syncDrivers()}
@@ -230,6 +235,7 @@ function render(){
  if(last)$('#'+(isBoard()?'board':screen)+' h1').focus({preventScroll:true})
 }
 window.addEventListener('hashchange',render);
+const photoInput=$('#returnPhoto');photoInput.onchange=()=>{const f=photoInput.files[0],box=$('#returnPhotoPreview');box.replaceChildren();box.hidden=!f;if(f&&f.size<=5*1024*1024&&['image/jpeg','image/png','image/webp'].includes(f.type)){const img=document.createElement('img');img.alt='Preview of item photo';if(returnPhotoUrl)URL.revokeObjectURL(returnPhotoUrl);returnPhotoUrl=URL.createObjectURL(f);img.src=returnPhotoUrl;box.append(img)}else if(f){photoInput.value='';box.hidden=true;notify('Choose a JPG, PNG or WebP photo under 5 MB.')}};
 // Accelerated local preview. Only newly requested or explicitly started demo runs use this clock.
 const demoTimes=[0,12000,32000,60000];
 function milestones(r){
@@ -290,7 +296,7 @@ function runCard(r,dispatch){
  <div class="grip">${icon(r.shop?'cart':'route')} ${loads[r.type].name} · ${esc(r.when)}${!r.shop?' · $'+r.fee+' delivery':''}</div>
  ${paymentNote(r)}${r.shop?shopStatus(r):''}
  ${!r.shop||dispatch?`<details ${dispatch&&!done&&!r.shop?'open':''}><summary>Order details</summary>${route(r)}</details>`:''}
- <div class="chips">${action}
+ ${r.returnPhoto?.data?'<div class="return-run-photo"><img src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item"></div>':''}<div class="chips">${action}
  ${r.shop?'<button class="secondary" data-act="purchase">Order summary</button>':''}
  ${!r.manual&&dispatch&&r.shop&&[2,3].includes(r.stage)?'<button class="text" data-act="receipt">'+(r.spent?'Edit':'Add')+' receipt total</button>':''}
  ${r.stage<2?'<button class="text" data-act="cancel">Cancel run</button>':''}
@@ -333,6 +339,7 @@ document.addEventListener('click',ev=>{
   popup('24/7 emergency requests',`<p>Need parts to finish a job? Request a run any time, including nights and weekends.</p><p>Choose <b>Time</b> to request a delivery deadline in Denver time or <b>ASAP</b> for the earliest available delivery. The store must be open for pickup and a courier must be available.</p><p class="muted">Denver demo only. No real deliveries are booked.</p><button class="primary wide" data-act="close">Got it</button>`);break;
  case 'help':help();break;
  case 'mode':setMode(b.dataset.mode);break;
+ case 'startReturn':setMode('returns');if(get('returnQuickSite'))$('#site').value=get('returnQuickSite');setTiming($('#returnQuickWhen').value==='ASAP'?'ASAP':undefined);go('details');break;
  case 'purchase':purchaseSummary(r);break;
  case 'receipt':addReceipt(r);break;
  case 'manager':managerReview(r);break;
