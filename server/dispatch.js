@@ -113,6 +113,19 @@ async function notifyChannel(env,f,row,channel){
  }catch{/* Unknown delivery result: do not blindly retry an SMS. */}
  await patch(env,f,row.id,'&'+key+'=eq.sending',{[key]:succes?'queued':'failed'});
 }
+// Used only with a PaymentIntent retrieved directly from Stripe by the server.
+export async function reconcileAuthorizedDispatch(env,f,pi,owner){
+ if(!dispatchEnabled(env))throw fail('Dispatch is unavailable.',503);
+ ready(env);
+ const m=pi?.metadata;
+ if(pi?.livemode!==false||m?.purpose!=='dartrun-test-v1'||m.kind!=='order'||m.dispatch!=='1'||m.owner!==owner||!idOK(owner)||!intentOK(pi.id)||pi.status!=='requires_capture'||pi.amount_capturable!==pi.amount||pi.currency!=='usd'||pi.capture_method!=='manual')throw fail('Authorization mismatch.',409);
+ const row=await one(env,f,owner);
+ if(!row)throw fail('Order not found yet.',503);
+ if(pi.amount!==row.service+row.material_limit||Number(m.service)!==row.service||Number(m.limit)!==row.material_limit||(row.customer_id??null)!==(m.customer??null)||row.payment_intent&&row.payment_intent!==pi.id)throw fail('Authorization mismatch.',409);
+ await patch(env,f,owner,'&payment_state=eq.pending',{payment_intent:pi.id,payment_state:'authorized'});
+ // Atomic notification claims make this safe if Stripe's webhook arrived first.
+ await Promise.all([notifyChannel(env,f,row,'email'),notifyChannel(env,f,row,'sms')]);
+}
 export async function handleStripeWebhook(req,env=process.env,f=fetch){
  try{
   if(req.method!=='POST')return reply({error:'Use POST.'},405);

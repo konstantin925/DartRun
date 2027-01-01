@@ -4,6 +4,37 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const dollars=n=>'$'+(n/100).toFixed(2);
 let password='',busy=false,loggedIn=false,session=0,latestOrders=[],driverWatch=null,activeId=null,view=null,locationTimer=null;
 const {progress}=RunMap;
+let seenUnaccepted=new Set(),newOrderIds=new Set();
+function incomingOrders(orders){
+ const waiting=orders.filter(o=>o.payment_state==='authorized'&&!o.accepted_at);
+ const waitingIds=new Set(waiting.map(o=>o.id));
+ const newly=waiting.filter(o=>!seenUnaccepted.has(o.id));
+ waiting.forEach(o=>seenUnaccepted.add(o.id));
+ newOrderIds=new Set([...newOrderIds].filter(id=>waitingIds.has(id)));
+ newly.forEach(o=>newOrderIds.add(o.id));
+ const banner=byId('newOrderBanner'),alert=byId('incomingOrderDialog'),label=byId('newOrderCount');
+ if(!banner||!alert)return;
+ banner.hidden=!newOrderIds.size;
+ label.textContent=newOrderIds.size+' new '+(newOrderIds.size===1?'order':'orders');
+ const first=waiting.find(o=>newOrderIds.has(o.id));
+ if(first){
+  const detail=first.details||{};
+  byId('incomingOrderTitle').textContent=newOrderIds.size===1?'New delivery request':newOrderIds.size+' new delivery requests';
+  byId('incomingOrderLine').textContent=(detail.shop?'Shop for me':detail.returnType?'Returns & exchanges':'Pick up my order')+' · #'+first.id.slice(0,8).toUpperCase();
+  if(newly.length&&!document.hidden&&!byId('driverMapDialog').open&&!alert.open)alert.showModal();
+ }else if(alert.open)alert.close();
+}
+function reviewNewOrders(){
+ const id=[...newOrderIds][0];
+ if(byId('incomingOrderDialog').open)byId('incomingOrderDialog').close();
+ newOrderIds.clear();byId('newOrderBanner').hidden=true;
+ const item=id&&[...byId('orders').querySelectorAll('[data-order-id]')].find(el=>el.dataset.orderId===id);
+ item?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+byId('incomingReview').onclick=reviewNewOrders;
+byId('newOrderReview').onclick=reviewNewOrders;
+byId('incomingDismiss').onclick=()=>byId('incomingOrderDialog').close();
+
 const savedPassword='dartrun-driver-session';
 try{password=sessionStorage.getItem(savedPassword)||''}catch{}
 const message=(text='')=>{byId('message').textContent=text;byId('message').hidden=!text};
@@ -49,7 +80,7 @@ function showOrders(orders){
  byId('orders').innerHTML=orders.length?orders.map(o=>{
   const d=o.details||{},status=o.payment_state==='authorized'?(o.accepted_at?progress(o).label:'New order'):o.payment_state==='captured'?'Captured (test)':'Canceled';
   const active=o.payment_state==='authorized'&&!!o.accepted_at&&o.driver_status!=='delivered';
-  return '<article class="panel inbox-order"><div class="order-top"><div><h3>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</h3><p class="muted">'+esc(new Date(o.created_at).toLocaleString())+'</p></div><span class="order-status">'+status+'</span></div>'+
+  return '<article class="panel inbox-order" data-order-id="'+esc(o.id)+'"><div class="order-top"><div><h3>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</h3><p class="muted">'+esc(new Date(o.created_at).toLocaleString())+'</p></div><span class="order-status">'+status+'</span></div>'+
   '<b>'+ (d.returnType==='exchange'?'Return &amp; exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'</b><dl class="order-fields">'+field('Delivery tier',tierLabel(d.type))+field('Load',tierLoadLabel(d.load))+field('Customer',d.contactName)+(d.contactPhone?'<div><dt>Customer phone</dt><dd><a href="tel:'+esc(d.contactPhone)+'">'+esc(d.contactPhone)+'</a></dd></div>':'')+(d.contactEmail?'<div><dt>Customer email</dt><dd><a href="mailto:'+esc(d.contactEmail)+'">'+esc(d.contactEmail)+'</a></dd></div>':'')+(d.returnType?field('Collect from job site',d.site)+field('Pickup notes',d.notes)+field('Extra instructions',d.instructions)+field('Return items',d.items)+field('Receipt / RMA',d.ticket)+field('Return to store',d.pickup)+(d.returnType==='exchange'?field('Replacement for same job site',d.correctItem)+field('Replacement pickup',d.exchangeRef||'Even exchange'):'')+field('Requested time',d.when)+(d.returnPhoto?'<div class="dispatch-return-photo"><dt>Customer item photo</dt><dd><img src="'+esc(d.returnPhoto.data)+'" alt="Customer photo of return item"></dd></div>':''): field('Pickup',d.pickup)+field('Order number',d.ticket)+field('Job site',d.site)+field('Delivery time',d.when)+field('Notes',d.notes)+field('Extra instructions',d.instructions)+field('Items',d.items))+'</dl>'+
   (d.parts?.length?'<ul class="order-items">'+d.parts.map((p,i)=>'<li><div>'+esc(p.qty)+' × '+esc(p.name)+(p.sku?'<small> · SKU '+esc(p.sku)+'</small>':'')+'</div>'+partHelp(p,o.id+'-'+i)+'</li>').join('')+'</ul>':!d.returnType&&d.items?partHelp({name:d.items},o.id+'-pickup'):'')+
   '<div class="row"><span>Authorized maximum (test)</span><strong>'+dollars(o.service+o.material_limit)+'</strong></div>'+
@@ -57,6 +88,7 @@ function showOrders(orders){
   (active?'<button class="secondary wide" data-open-map="'+esc(o.id)+'">'+(activeId===o.id?'Resume run':'Open route &amp; share GPS')+'</button>':'')+
   '<p class="order-notifications">Email: '+state(o.email_state)+' · SMS: '+state(o.sms_state)+'</p></article>'
  }).join(''):'<p class="panel">No authorized orders yet. Complete checkout and refresh.</p>';
+ incomingOrders(orders);
  byId('orders').querySelectorAll('details[data-help-key]').forEach(el=>{el.open=openHelp.has(el.dataset.helpKey)});
  document.querySelectorAll('[data-accept]').forEach(button=>button.onclick=async()=>{
   if(busy)return;busy=true;button.disabled=true;message();
@@ -126,7 +158,7 @@ function stopSharing(){
 }
 window.addEventListener('pagehide',()=>{stopSharing();byId('driverMapDialog').close()});
 function signOut(){
- stopSharing();byId('driverMapDialog')?.close();session++;password='';loggedIn=false;try{sessionStorage.removeItem(savedPassword)}catch{}byId('signin').hidden=false;byId('inbox').hidden=true;byId('logout').hidden=true;byId('orders').replaceChildren();byId('password').value='';message();
+ stopSharing();byId('driverMapDialog')?.close();byId('incomingOrderDialog')?.close();newOrderIds.clear();seenUnaccepted.clear();byId('newOrderBanner').hidden=true;session++;password='';loggedIn=false;try{sessionStorage.removeItem(savedPassword)}catch{}byId('signin').hidden=false;byId('inbox').hidden=true;byId('logout').hidden=true;byId('orders').replaceChildren();byId('password').value='';message();
 }
 async function refresh(clear=true){
  if(busy||!password)return;
@@ -139,7 +171,8 @@ async function refresh(clear=true){
 byId('signin').onsubmit=async e=>{e.preventDefault();if(busy)return;password=byId('password').value;await refresh();if(loggedIn){try{sessionStorage.setItem(savedPassword,password)}catch{}byId('password').value=''}else password=''};
 byId('logout').onclick=signOut;
 byId('refresh').onclick=()=>refresh();
-setInterval(()=>{if(loggedIn&&!document.hidden)refresh(false)},15000);
+setInterval(()=>{if(loggedIn&&!document.hidden)refresh(false)},5000);
+document.addEventListener('visibilitychange',()=>{if(loggedIn&&!document.hidden)refresh(false)});
 if(password)refresh(false);
 
 function renderRunTicket(order){

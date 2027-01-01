@@ -1,5 +1,5 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
-import {dispatchEnabled,prepareDispatch} from './dispatch.js';
+import {dispatchEnabled,prepareDispatch,reconcileAuthorizedDispatch} from './dispatch.js';
 import {checkoutCustomer} from './accounts.js';
 import catalog from './catalog.json' with {type:'json'};
 import '../public/tiers.js';
@@ -87,10 +87,9 @@ export async function handlePayments(req,env=process.env,fetcher=fetch){
    // Prevent a catalog or fee change from silently increasing the amount the customer reviewed.
    if(q&&b.confirmedTotal!==q.total)throw fail('The estimate changed. Review the new authorization.');
    const customer=await checkoutCustomer(req,env,fetcher);
-   if(!q&&b.fromAccount&&!customer)throw fail('Sign in again before joining Pro.',401);
+   if(b.fromAccount&&!customer)throw fail('Sign in again before continuing checkout.',401);
    const dispatch=q&&dispatchEnabled(env);
-   if(q&&b.order.details?.returnType&&!dispatch)throw fail('Returns require the driver inbox. Try again later.',503);
-   if(q&&customer&&!dispatch)throw fail('Customer order storage is unavailable. Try again later.',503);
+   if(q&&!dispatch)throw fail('Dispatch is unavailable. No order has been submitted. Try again later.',503);
    if(dispatch)await prepareDispatch(env,fetcher,hash(b.token),b.order,q,customer);
    const metadata={...(dispatch?{dispatch:'1'}:{}),...(customer?{customer}:{}),purpose:PURPOSE,owner:hash(b.token),kind:b.kind,...(q?{service:q.service,limit:q.limit}: {})};
    const form=new URLSearchParams({mode:q?'payment':'subscription',success_url:origin+'/?stripe_session={CHECKOUT_SESSION_ID}#runs',cancel_url:origin+'/?stripe_cancel=1#runs','payment_method_types[0]':'card','adaptive_pricing[enabled]':'false'});
@@ -118,7 +117,8 @@ export async function handlePayments(req,env=process.env,fetcher=fetch){
    }
    if(m.kind!=='order')throw fail('Unknown checkout.',404);
    const p=s.payment_intent;
-   return reply({kind:'order',status:p?.status||s.status,authorized:p?.amount_capturable||0,captured:p?.amount_received||0,service:Number(m.service),limit:Number(m.limit)});
+   if(m.dispatch==='1'&&s.status==='complete'&&p?.status==='requires_capture')await reconcileAuthorizedDispatch(env,fetcher,p,m.owner);
+   return reply({kind:'order',orderRef:m.owner.slice(0,8).toUpperCase(),status:p?.status||s.status,authorized:p?.amount_capturable||0,captured:p?.amount_received||0,service:Number(m.service),limit:Number(m.limit)});
   }
   // Optional owner-only server endpoint. Never put this independent admin credential in the browser.
   if(b.act==='capture'||b.act==='cancel'){

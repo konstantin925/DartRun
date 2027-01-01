@@ -17,8 +17,9 @@ const fake=async(raw,opts={})=>{
  if(u.host==='api.stripe.com'){
   stripeCount++;
   if(method==='POST'){meta=Object.fromEntries([...opts.body].filter(([k])=>k.startsWith('metadata[')).map(([k,v])=>[k.slice(9,-1),v]));return Response.json({id:'cs_test_111111111111',livemode:false,url:'https://checkout.stripe.com/test'})}
-  return Response.json({livemode:false,metadata:meta,payment_intent:{status:'requires_capture',amount_capturable:3500}});
+  return Response.json({livemode:false,metadata:meta,status:'complete',payment_intent:{id:'pi_1234567890',livemode:false,metadata:meta,status:'requires_capture',amount:3500,amount_capturable:3500,currency:'usd',capture_method:'manual'}});
  }
+ if(u.host==='api.resend.com')return Response.json({id:'mock'});
  if(u.pathname.startsWith('/auth/v1/')){
   assert.equal(opts.headers.apikey,env.SUPABASE_PUBLISHABLE_KEY);
   if(u.pathname.endsWith('/signup')){registerBody=body;return Response.json({id:'new-id'})}
@@ -42,11 +43,13 @@ const fake=async(raw,opts={})=>{
   return Response.json(found);
  }
  if(u.pathname.endsWith('/dartrun_test_orders')){
-  if(method==='POST'){assert(admin);if(!orders.some(o=>o.id===body.id))orders.push({...body,payment_state:'pending'});return new Response(null,{status:201})}
+  if(method==='POST'){assert(admin);if(!orders.some(o=>o.id===body.id))orders.push({...body,payment_state:'pending',email_state:'pending',sms_state:'pending'});return new Response(null,{status:201})}
   let found=orders.filter(o=>admin||customer&&o.customer_id===customer.id&&o.payment_state!=='pending');
   if(p.has('customer_id'))found=found.filter(o=>'eq.'+o.customer_id===p.get('customer_id'));
   if(p.has('id'))found=found.filter(o=>'eq.'+o.id===p.get('id'));
-  if(p.has('payment_state'))found=found.filter(o=>o.payment_state!=='pending');
+  if(p.has('payment_state'))found=found.filter(o=>p.get('payment_state')==='neq.pending'?o.payment_state!=='pending':p.get('payment_state')==='eq.'+o.payment_state);
+  if(p.has('email_state'))found=found.filter(o=>p.get('email_state')==='eq.'+o.email_state);
+  if(method==='PATCH')found.forEach(o=>Object.assign(o,body));
   return Response.json(found);
  }
  throw Error('Unexpected request: '+u.pathname);
@@ -86,13 +89,17 @@ await account({act:'owner-list'},403,{authorization:'Bearer incorrect-owner-123'
 assert.equal((await account({act:'owner-list'},200,owner)).d.customers.length,2);
 assert.deepEqual((await account({act:'owner-orders',id:B},200,owner)).d.orders.map(x=>x.customer_id),[B]);
 assert.equal(await checkoutCustomer(req('/api/payments',{},a),env,fake),A);
-const order={type:0,load:{count:2,weightLb:10,handling:'standard'},shop:false,asap:true,parts:[],details:{site:'Sample address',pickup:'Sample store',when:'ASAP',ticket:'123',items:'Parts'}},q=quote(order);
+const order={type:0,load:{count:2,weightLb:10,handling:'standard'},shop:false,asap:true,parts:[],details:{contactName:'Alice',contactPhone:'3035550102',site:'Sample address',pickup:'Sample store',when:'ASAP',ticket:'123',items:'Parts'}},q=quote(order);
 const body={act:'create',kind:'order',order,confirmedTotal:q.total,token:'1'.repeat(64),customer_id:B};
 const pay=async(b,h={},status=200)=>{const r=await handlePayments(req('/api/payments',b,h),env,fake);const d=await r.json();assert.equal(r.status,status,JSON.stringify(d));return d};
 await pay(body,a);assert.equal(meta.customer,A);assert.equal(orders.at(-1).customer_id,A);
 await pay(body,b,409);assert.equal(stripeCount,1);
 await pay({act:'status',id:'cs_test_111111111111',token:body.token},b,404);
 await pay({act:'status',id:'cs_test_111111111111',token:body.token},a,200);
+assert.equal(orders.at(-1).payment_state,'authorized');assert.equal(orders.at(-1).email_state,'queued');
+assert.equal((await account({act:'history'},200,a)).d.orders.length,2);
+assert.equal((await account({act:'history'},200,b)).d.orders.length,1);
+await pay({...body,fromAccount:true,token:'4'.repeat(64)}, {},401);
 await pay({...body,token:'2'.repeat(64)},{});assert.equal(meta.customer,undefined);assert.equal(orders.at(-1).customer_id,undefined);
 await pay({...body,token:'3'.repeat(64)},{cookie:cook('invalid.token')},401);
 const loggedOut=await account({act:'logout'},200,a);assert.equal(logoutCount,1);assert(loggedOut.r.headers.getSetCookie().every(x=>x.includes('Max-Age=0')));

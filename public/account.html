@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000943"><title>DartRun | Customer Account</title>
 <link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="accounts.css"><link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="run-map.css"><script defer src="run-map.js"></script><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="payments.js?v=pro1"></script><script defer src="account.js?v=route1"></script>
+<link rel="stylesheet" href="run-map.css?v=dispatchonly1"><script defer src="run-map.js?v=dispatchonly1"></script><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="payments.js?v=dispatchonly1"></script><script defer src="account.js?v=dispatchonly1"></script>
 <style>
 .upgrade-link{display:inline-flex;align-items:center;gap:5px;color:#006977;background:transparent;border:0;padding:6px 2px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .upgrade-link:hover{text-decoration:underline}
@@ -11,6 +11,7 @@
 #proDetails::backdrop{background:#00133355}
 #proDetails .account-title{display:grid}
 #proDetails .muted{font-size:14px}
+.account-run-filters{display:flex;gap:8px;margin:8px 0 12px}.account-run-filters button{border:1px solid #d2dde5;background:#fff;color:#08193c;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:650}.account-run-filters button[aria-pressed=true]{color:white;background:#000943;border-color:#000943}.customer-route-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}.customer-route-title small{color:#416575;font-size:.78rem}
 </style></head><body>
 <header><div class="wrap account-head"><a href="/" class="brand" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a><a href="/" class="back-link">New delivery</a></div></header>
 <main class="account-main">
@@ -46,14 +47,14 @@
 <p class="muted guest-link"><a href="/">Continue as a guest</a></p>
 </section>
 <section id="dashboard" hidden>
-<div class="panel profile-card">
+<a id="accountBack" class="text" href="/account.html" hidden>Back to my account</a><div class="panel profile-card" id="profileCard">
 <div class="account-title"><div><div style="display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap"><h2 id="profileName"></h2>
 <button type="button" class="upgrade-link" popovertarget="proDetails"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 16 2 6l6 5 4-8 4 8 6-5-2 10Z" fill="#ccf8fb"/><path d="M5 20h14"/></svg>Upgrade</button></div><p id="profileEmail" class="muted"></p></div><a class="primary" href="/">New delivery</a></div>
 <form id="addressForm" class="account-form"><label for="address">Saved delivery address</label><input id="address" placeholder="Job site or business address" maxlength="150" autocomplete="street-address"><button type="submit" class="secondary">Save address</button></form>
 </div>
 
 <div class="account-title history-title"><h2>Order history</h2><button type="button" class="text" id="refresh">Refresh</button></div>
-<p class="muted">Authorized test orders placed while signed in.</p>
+<div class="account-run-filters" id="runFilters"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="active" aria-pressed="false">Active</button><button type="button" data-filter="past" aria-pressed="false">Past</button></div><p class="muted">Submitted orders and driver-confirmed tracking.</p>
 <div id="orders" class="account-list"></div>
 </section>
 <section id="proDetails" popover="auto" aria-labelledby="proHeading"><button type="button" class="text" style="float:right" popovertarget="proDetails" popovertargetaction="hide" aria-label="Close">✕</button>

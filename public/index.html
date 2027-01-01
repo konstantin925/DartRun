@@ -10,7 +10,7 @@
 <link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
 <script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
-<script src="art.js?v=returns-2" defer></script><script src="tiers.js?v=optional1" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js?v=brands1" defer></script><script src="products.js?v=ryobipower1" defer></script><script src="pricing.js?v=ryobipower1" defer></script><script src="tracking.js" defer></script><script src="shopping.js?v=returns-2" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js?v=customPrice2" defer></script><script src="returns.js?v=returns-2" defer></script><script src="app.js?v=footer2" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"><style>
+<script src="art.js?v=returns-2" defer></script><script src="tiers.js?v=optional1" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js?v=brands1" defer></script><script src="products.js?v=ryobipower1" defer></script><script src="pricing.js?v=ryobipower1" defer></script><script src="tracking.js" defer></script><script src="shopping.js?v=returns-2" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js?v=dispatchonly1" defer></script><script src="returns.js?v=returns-2" defer></script><script src="app.js?v=dispatchonly1" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"><style>
 .order-instructions{margin-top:14px;border:1px solid #d9e0ea;border-radius:12px;padding:0 14px;background:#fff}
 .order-instructions summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#006c84;padding:13px 0;list-style:none}
 .order-instructions summary::-webkit-details-marker{display:none}
@@ -68,7 +68,7 @@ body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFo
 <a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
 <nav class="main-nav" aria-label="Main">
 <a href="#start" data-tab="new"><i data-icon="plus"></i>New delivery</a>
-<a href="#runs" data-tab="runs" hidden style="display:none"><i data-icon="package"></i>My runs<span id="count" hidden></span></a>
+<a href="/account.html?next=runs" data-tab="runs" hidden style="display:none"><i data-icon="package"></i>My runs<span id="count" hidden></span></a>
 <a href="/account.html?next=tracking" data-tab="gps"><i data-icon="pin"></i>Track order</a>
 </nav>
 <div class="head-actions">
@@ -132,7 +132,7 @@ body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFo
 <section id="details" hidden class="wrap inner">
 <div class="heading">
 <div><div class="step">Step 3 of 3 <span class="meter three"><b></b><b></b><b></b></span></div><h1 id="detailsTitle" tabindex="-1">Delivery details</h1></div>
-<button class="plain sample" data-act="fill"><i data-icon="play"></i>Fill in an example</button>
+<button class="plain sample" data-act="fill" hidden style="display:none" aria-hidden="true" tabindex="-1">Fill in an example</button>
 </div>
 <form id="order" class="columns" autocomplete="off" novalidate>
 <div class="panel fields">
@@ -170,8 +170,7 @@ body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFo
 <div class="listTitle"><h3>Shopping list</h3><small>Type any item. Choose a brand or keep your own wording.</small></div>
 <div id="parts"></div>
 <button type="button" class="text" data-act="addPart"><i data-icon="plus"></i>Add another item</button>
-<label class="agree"><input type="checkbox" id="pm">Wait for my project manager’s approval</label>
-<small id="pmNote" hidden>In this demo, you can try the manager’s review in My runs. No message is sent.</small>
+<input type="checkbox" id="pm" hidden disabled><small id="pmNote" hidden style="display:none"></small>
 </div>
 <div class="load-details divider">
 <div class="stop"><i data-icon="package"></i><h2>Delivery load</h2></div>

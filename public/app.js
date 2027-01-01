@@ -37,22 +37,26 @@ async function checkRunOwner(){
  const first=!runReady;
  runReady=true;runOwner=id;
  headerAccount(id&&name);
- if(first){storage=id?'relayrun-v2-'+id:'relayrun-guest';runs=read()}
+ if(first){storage=id?'relayrun-v2-'+id:'relayrun-guest';runs=[];}
  runsNav.hidden=!id;runsNav.style.display=id?'':'none';
  updateCount();
  if(first){
-  if(!id&&location.hash==='#runs'&&/[?&]stripe_(session|cancel)=/.test(location.search))history.replaceState(null,'',location.pathname+location.search+'#start');
-  render();stripeReturn();
+  const params=new URLSearchParams(location.search);
+  if(params.has('stripe_session')||params.has('stripe_cancel')){
+   history.replaceState(null,'',location.pathname+location.search+'#start');
+   render();stripeReturn();
+  }else render();
  }
 }
-function read(){if(!runOwner)return [];try{const result=JSON.parse(localStorage.getItem(storage));return Array.isArray(result)?result:[]}catch{return []}}
+// Legacy browser-only simulations are never displayed as customer orders.
+function read(){return []}
 let runs=read(),type=0,chosenType=0,screen='',filter='all',timer;
 function notify(msg){let box=$('#toast');box.hidden=false;box.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,2900)}
 function save(msg){
  try{if(runOwner)localStorage.setItem(storage,JSON.stringify(runs));notify(msg)}catch{notify('Saved until you reload. Browser storage is off.')}
  updateCount()
 }
-function updateCount(){let n=runs.filter(r=>r.stage<3).length;$('#count').textContent=n;$('#count').hidden=!n}
+function updateCount(){$('#count').hidden=true;$('#count').textContent=''}
 window.addEventListener('storage',ev=>{if(ev.key===storage){runs=read();updateCount();if(isBoard())showBoard()}});
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 $('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, ${['lower','medium','higher'][i]} delivery price tier"><span class="tier-heading"><span class="name">${l.name}</span>${picture(i)}</span><span class="choiceText"><span class="tier-kind">${l.example}</span><span class="tier-examples">${l.examples}</span></span><span class="tier-price-row"><span class="tier-price" aria-hidden="true">${'&#36;'.repeat(i+1)}</span><span class="tier-select">Select <span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
@@ -61,8 +65,8 @@ function popup(title,content){
  if(!modal.open)modal.showModal()
 }
 modal.addEventListener('click',ev=>{if(ev.target===modal){const b=modal.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)modal.close()}});
-function help(){popup('How DartRun works',`<ol><li><b>Pick up my order.</b> Already ordered? Have the store hold it for a driver and give us the order number.</li><li><b>Shop for me.</b> Choose any nearby store or name one. Enter the item, size and quantity. We average matching prices per box, pack or piece. A single price is labeled. The receipt determines the materials cost.</li><li><b>Return &amp; exchange.</b> Give us your item and receipt at the job site. We can bring back an even exchange or prepaid replacement from the same store for one delivery fee.</li><li><b>Checkout.</b> Review your items and delivery fee, then tap Pay to try the demo. You can also request project manager approval.</li><li><b>Track your run.</b> My runs shows when your order is on the way and when it arrives. Follow the shopping list in My runs. Use Demo dispatch to flag unavailable items. Shopping pauses until the exact item is found. The demo takes one minute after approval, plus any pauses.</li></ol>
-<p class="muted">This is a Denver demo. ${staticPilot?'Tracking is simulated. You can see your own location and set a job pin.':'Driver runs share order details with the assigned driver. Other orders stay in this browser. Optional GPS sharing sends your phone’s latest position to the paired map.'} No payments, deliveries or messages go out.</p><button class="primary wide" data-act="close">Got it</button>`)}
+function help(){popup('How DartRun works',`<ol><li><b>Pick up my order.</b> Already ordered? Have the store hold it for a driver and give us the order number.</li><li><b>Shop for me.</b> Choose any nearby store or name one. Enter the item, size and quantity. We average matching prices per box, pack or piece. A single price is labeled. The receipt determines the materials cost.</li><li><b>Return &amp; exchange.</b> Give us your item and receipt at the job site. We can bring back an even exchange or prepaid replacement from the same store for one delivery fee.</li><li><b>Checkout.</b> Review your items and authorize the secure Stripe checkout. Sign in to save the order to your account.</li><li><b>Track your run.</b> My runs shows the driver's confirmed milestones and most recent GPS location.</li></ol>
+<p class="muted">Payment authorizations are currently in test mode. Driver alerts are sent for authorized orders; no actual deliveries or charges are made.</p><button class="primary wide" data-act="close">Got it</button>`)}
 function sizes(){popup('Which DartRun tier fits?', '<p class="muted">The highest tier required by the package count, total weight or size is applied automatically.</p>'+loads.map((l,i)=>`<button class="sizeOption" data-act="choose" data-type="${i}">${picture(i)}<span><b>${l.name}</b><small>${l.tip}</small></span></button>`).join(''))}
 function toggleStore(){
  syncReturns();
@@ -246,25 +250,13 @@ function paymentNote(r){
  return r.payment?.demo?'<small class="demoPaid">'+icon('check',16)+' Demo payment · '+dollars(r.payment.cents)+(r.payment.deliveryOnly?' delivery only':'')+' · No charge</small>':''
 }
 async function review(){
- let r=draft();try{r=await prepareReturnDraft(r)}catch(e){notify(e.message);go('details',true);return}if(screen!=='review')return;const hold=r.pm==='pending';
+ let r=draft();try{r=await prepareReturnDraft(r)}catch(e){notify(e.message);go('details',true);return}
+ if(screen!=='review')return;
  $('#review').innerHTML=`<div class="heading"><div><div class="step">Final review</div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
- <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${r.returnType?'RETURNS &amp; EXCHANGES':r.shop?'SHOP FOR ME':'PICK UP MY ORDER'}</strong><small>${loads[r.type].name} · ${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
- ${hold?'<div class="pending">Your project manager reviews and pays in My runs.</div>':''}
- ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
- <div class="demoNotice">Original demo · No money will be charged.</div>
- <button type="submit" class="primary wide payButton">${hold?'Request PM approval':'Simulate '+paymentInfo(r).label}</button>
- <details class="driverOption" ${staticPilot||r.returnType?'hidden':''}><summary>Driver options</summary><label class="agree"><input type="checkbox" id="manualDriver"><span>Use the driver app<small>Wait for a driver code instead of automatic demo tracking.</small></span></label></details>
- </form></div>`;
- if(!hold)attachStripeCheckout(r);
- $('#send').onsubmit=ev=>{
-  ev.preventDefault();if(screen!=='review')return;
-  if(r.deliverBy&&r.deliverBy<=Date.now()){go('details',true);validateTiming();return}
-  const id=runs.reduce((n,v)=>Math.max(n,Number(v.id)||0),1000)+1;
-  const manual=$('#manualDriver').checked;
-  const newRun={...r,id,manual,stage:0,...(hold?{}:{payment:paymentRecord(r)}),...(hold||manual?{}:{demoStart:Date.now()})};
-  runs.unshift(newRun);save(hold?'Waiting for demo approval':'Demo payment complete · No charge');
-  resetDraft();type=chosenType=0;setMode('pickup');filter='all';go('runs',true);if(manual&&!pending(newRun))assignDriver(newRun)
- }
+ <div class="columns"><div class="panel">${reviewItems(r)}</div><section class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${r.returnType?'RETURNS &amp; EXCHANGES':r.shop?'SHOP FOR ME':'PICK UP MY ORDER'}</strong><small>${loads[r.type].name} · ${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
+ ${!runOwner?'<p class="rule">Ordering as a guest. Sign in before submitting to save this order to your account and track it there. <a href="/account.html">Sign in</a>.</p>':''}
+ <div id="stripeCheckout"><p>Loading secure checkout…</p></div></section></div>`;
+ attachStripeCheckout(r);
 }
 
 function isBoard(){return ['runs','dispatch'].includes(screen)}
@@ -274,8 +266,8 @@ function go(p,replace=false){
 }
 function render(){
  if(!runReady)return;
- if(!runOwner&&/^#(runs|dispatch|gps-\d+)$/.test(location.hash)){
-  lockRuns();location.replace('/account.html?next=runs');return;
+ if(/^#(?:runs|dispatch|gps(?:-\d+)?)$/.test(location.hash)){
+  location.replace('/account.html?next=tracking');return;
  }
  modal.close();
  const last=screen;
@@ -424,7 +416,7 @@ document.addEventListener('click',ev=>{
  case 'next':if(screen==='dispatch'&&r.stage<3)advance(r,r.stage+1);break
  }
 });
-setParts();setMode(mode);checkRunOwner();updateDemo();setInterval(updateDemo,1000);
+setParts();setMode(mode);checkRunOwner();
 
 $('#stripeTests').onclick=e=>{e.preventDefault();showStripeTests()};
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

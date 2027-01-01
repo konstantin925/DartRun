@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000943"><title>DartRun Driver Inbox</title>
-<link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="driver.css"><link rel="stylesheet" href="dispatch.css?v=itemhelp1">
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="run-map.css"><script defer src="run-map.js"></script><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="dispatch.js?v=itemhelp1"></script>
+<link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="driver.css"><link rel="stylesheet" href="dispatch.css?v=dispatchonly1">
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="run-map.css?v=dispatchonly1"><script defer src="run-map.js?v=dispatchonly1"></script><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="dispatch.js?v=dispatchonly1"></script>
 </head>
 <body class="driverPage">
 <header><div class="driverHead"><div class="driverBrand"><img src="media/dartrun.webp" alt="DartRun"><b>DRIVER</b></div><a href="/">Customer view</a></div></header>
@@ -17,7 +17,8 @@
 </form>
 <p class="dispatchIntro">New order alerts arrive by text and email. Accept a run to open its route and share your location. Customers see your latest position in their signed-in order history while this page stays open.</p>
 <p id="message" role="status" class="panel" hidden></p>
-<section id="inbox" hidden><div class="inbox-heading"><h2>Orders <span id="orderCount" class="orderCount" aria-live="polite">0</span></h2><button class="text" id="refresh">Refresh</button></div><div id="orders"></div></section>
+<section id="inbox" hidden><div class="inbox-heading"><h2>Orders <span id="orderCount" class="orderCount" aria-live="polite">0</span></h2><button class="text" id="refresh">Refresh</button></div><div class="new-order-banner" id="newOrderBanner" role="status" hidden><strong id="newOrderCount"></strong><button type="button" class="primary" id="newOrderReview">Review</button></div><div id="orders"></div></section>
+<dialog class="incoming-order-dialog" id="incomingOrderDialog" aria-labelledby="incomingOrderTitle"><div class="incoming-mark" aria-hidden="true">!</div><h2 id="incomingOrderTitle">New delivery request</h2><p id="incomingOrderLine"></p><button type="button" class="primary wide" id="incomingReview">Review order</button><button type="button" class="text wide" id="incomingDismiss">Not now</button></dialog>
 <p class="driverFoot">Payment authorizations are simulated. Do not buy or deliver materials.</p>
 <dialog id="driverMapDialog" class="driver-map-dialog" aria-labelledby="driverMapTitle"><div class="driver-map-head"><div><h2 id="driverMapTitle">Driver map</h2></div><button type="button" id="closeDriverMap" class="text" aria-label="Close map">Close</button></div><div id="driverMap"></div><p class="muted">Keep the inbox open to share GPS about once a minute.</p></dialog>
 </main>

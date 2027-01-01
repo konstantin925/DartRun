@@ -21,7 +21,7 @@ async function startStripe(kind,order,confirmedTotal,button,expectedAccount=null
  button.disabled=true;
  try{
   const account=await paymentCustomer();
-  if(expectedAccount&&account!==expectedAccount)throw Error('Sign in again before joining Pro.');
+  if(expectedAccount&&account!==expectedAccount)throw Error('Your sign-in changed. Sign in again and review your order.');
   const key=kind==='pro'?'pro':Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(order)))),x=>x.toString(16).padStart(2,'0')).join('');
   const records=paymentTests();
   // Reuse the token on retries, including a network failure after Stripe created the session.
@@ -62,9 +62,9 @@ async function quoteStripe(r,o,section){
   const q=await stripeCall({act:'quote',order:{type:o.type,load:o.load,shop:o.shop,asap:o.asap,parts:o.parts}});
   if(!section.isConnected)return;
   if(q.tier!==r.type||q.service!==r.fee*100||q.load.count!==r.load.count)throw Error('Your delivery tier or price has changed. Edit the order and review the corrected total before authorizing.');
-  section.innerHTML='<div class="rule"><b>Stripe test checkout</b><p>No real money or deliveries. If driver alerts are enabled, this authorization creates a test dispatch. '+(r.returnType?'One delivery fee. Any merchandise refund or difference is settled with the store.':q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
-  section.querySelector('button').onclick=e=>startStripe('order',o,q.total,e.currentTarget)
- }catch(e){if(section.isConnected)section.textContent=e.message+' Demo checkout is still available.'}
+  section.innerHTML='<div class="rule"><b>Secure checkout · Test mode</b><p>Authorize to submit the order to DartRun dispatch. No real charges or deliveries. '+(r.returnType?'One delivery fee. Any merchandise refund or difference is settled with the store.':q.materials?'Material estimate '+dollars(q.materials)+'; 15% allowance for supplier tax and price changes.':'Store order is paid separately.')+'</p><div class="row"><span>Maximum temporary authorization</span><strong>'+dollars(q.total)+'</strong></div><small>Final charge is the delivery fee plus the actual receipt (if applicable), up to this amount. The unused hold is released.</small></div><button type="button" class="primary wide" id="stripePay">Authorize '+dollars(q.total)+' (test)</button>';
+  section.querySelector('button').onclick=e=>{if(r.deliverBy&&r.deliverBy<=Date.now()){notify('Choose a new delivery time.');return}startStripe('order',o,q.total,e.currentTarget,typeof runOwner!=='undefined'?runOwner:null)}
+ }catch(e){if(section.isConnected)section.textContent=e.message+' No order has been submitted. Edit the order and try again.'}
 }
 async function refreshStripe(record){
  if(!record.id)return;
@@ -98,7 +98,14 @@ async function stripeReturn(){
  if(params.has('stripe_cancel')){notify('Stripe checkout canceled. No payment confirmed.');showStripeTests();return}
  const record=paymentTests().find(x=>x.id===id);
  if(!record){notify('Checkout reference not found in this browser. Verify in Stripe.');return}
- try{await refreshStripe(record);showStripeTests()}catch(e){notify(e.message);showStripeTests()}
+ try{
+  const result=await refreshStripe(record);
+  if(record.kind==='order'&&['requires_capture','succeeded'].includes(result.status)){
+   if(record.account){location.replace('/account.html?next=tracking&ordered='+encodeURIComponent(result.orderRef||''));return}
+   popup('Order submitted','<p>Your test authorization succeeded. The order has been sent to dispatch. Guest orders are not saved to an account.</p><button class="primary wide" data-act="close">Done</button>');return;
+  }
+  showStripeTests();
+ }catch(e){notify(e.message);showStripeTests()}
 }
 
 

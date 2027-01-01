@@ -143,14 +143,14 @@ const RunMap = (() => {
     get('.rm-center').onclick=()=>{manual=false;frame()};
     function update(o){
       const {n}=progress(o);
-      get('.rm-count').textContent='Step '+n+' of 5';
+      get('.rm-count').textContent=n?'Step '+n+' of 5':'Waiting for driver';
       line.innerHTML=diagram(o);
       if(isDriver)return;
       const at=Date.parse(o.driver_location_at);
       const valid=Number.isFinite(o.driver_lat)&&Number.isFinite(o.driver_lng)&&Number.isFinite(at);
       position(valid?[o.driver_lat,o.driver_lng]:null);
       const fresh=valid&&Date.now()-at<120000;
-      status(valid?(fresh?'Driver GPS · ':'Last known GPS · ')+clock(at):'Waiting for driver GPS',fresh);
+      status(valid?(fresh?'Driver GPS · ':'Last known GPS · ')+clock(at):n?'Waiting for driver GPS':'Order submitted · Awaiting driver',fresh);
     }
     update(order);
     return {update,position,status,remove(){
