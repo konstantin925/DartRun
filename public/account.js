@@ -12,7 +12,7 @@ async function api(act,data={}){
 }
 function mode(signup){el('loginForm').hidden=signup;el('signupForm').hidden=!signup;el('loginTab').setAttribute('aria-pressed',String(!signup));el('signupTab').setAttribute('aria-pressed',String(signup));}
 function signedOut(){current=null;el('dashboard').hidden=true;el('auth').hidden=false;el('logout').hidden=true;el('accountTitle').textContent='Welcome to DartRun';el('orders').replaceChildren();el('profileName').textContent='';el('profileEmail').textContent='';el('address').value='';}
-function profile(customer){current=customer;el('auth').hidden=true;el('dashboard').hidden=false;el('logout').hidden=false;el('accountTitle').textContent='My account';el('profileName').textContent=customer.username;el('profileEmail').textContent=customer.email;el('address').value=customer.saved_address||'';}
+function profile(customer){current=customer;showAccountPro(customer);el('auth').hidden=true;el('dashboard').hidden=false;el('logout').hidden=false;el('accountTitle').textContent='My account';el('profileName').textContent=customer.username;el('profileEmail').textContent=customer.email;el('address').value=customer.saved_address||'';}
 function orders(items){
  const field=(label,v)=>v?'<div><dt>'+esc(label)+'</dt><dd>'+esc(v)+'</dd></div>':'';
  el('orders').innerHTML=items.length?items.map(o=>{
@@ -76,3 +76,26 @@ el('logout').onclick=e=>task(e.currentTarget,async()=>{await api('logout');signe
  if(r.customer){profile(r.customer);await loadHistory()}else{signedOut();if(verificationError){el('verificationHelp').open=true;message('The verification link expired or is invalid. Request a new email below.')}else if(confirm)message('Email confirmation complete. Sign in to continue.')}}
  catch(e){signedOut();message(e.message)}
 })();
+
+function notify(text){el('proStatus').textContent=text}
+async function showAccountPro(customer){
+ const button=el('joinPro');
+ button.hidden=false;button.disabled=false;
+ notify('');
+ const record=paymentTests().find(x=>x.kind==='pro'&&x.account===customer.id&&x.id);
+ if(!record)return;
+ button.disabled=true;
+ try{
+  const result=await refreshStripe(record);
+  if(current!==customer)return;
+  button.hidden=result.status==='active';
+  if(button.hidden)notify('Pro subscription active in Stripe test mode.');
+  else if(result.status==='open')button.textContent='Resume checkout';
+ }catch{
+  if(current===customer){notify('Could not verify your subscription. Reload before trying again.');return}
+ }
+ if(current===customer)button.disabled=false;
+}
+el('joinPro').onclick=()=>{
+ if(current?.id)startStripe('pro',null,null,el('joinPro'),current.id);
+};
