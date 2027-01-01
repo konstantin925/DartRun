@@ -159,9 +159,21 @@ export async function handleDispatch(req,env=process.env,f=fetch){
    return reply({orders:rows});
   }
   if(b?.act==='accept'&&idOK(b.id)){
-   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=is.null',{accepted_at:new Date().toISOString()});
+   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=is.null',{accepted_at:new Date().toISOString(),driver_status:'accepted'});
    if(!updated.length)throw fail('Order already accepted or no longer authorized.',409);
    return reply({accepted:true});
+  }
+  if(b?.act==='location'&&idOK(b.id)){
+   const lat=Number(b.lat),lng=Number(b.lng),accuracy=Number(b.accuracy);
+   if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||!Number.isFinite(accuracy)||accuracy<0||accuracy>5000)throw fail('Invalid location update.');
+   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=not.is.null&driver_status=neq.delivered',{driver_lat:lat,driver_lng:lng,driver_accuracy_m:accuracy,driver_location_at:new Date().toISOString(),driver_status:'enroute'});
+   if(!updated.length)throw fail('This run is no longer active.',409);
+   return reply({updated:true,at:updated[0].driver_location_at});
+  }
+  if(b?.act==='delivered'&&idOK(b.id)){
+   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=not.is.null&driver_status=neq.delivered',{driver_status:'delivered'});
+   if(!updated.length)throw fail('This run is no longer active.',409);
+   return reply({delivered:true});
   }
   throw fail('Unknown action.');
  }catch(e){return reply({error:e.status?e.message:'Driver inbox unavailable.'},e.status||503)}
