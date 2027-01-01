@@ -33,7 +33,7 @@ function origin(env){
 function equivalentOrigin(a,b){
  try{
   const x=new URL(a),y=new URL(b);
-  const host=u=>u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash?u.hostname.toLowerCase().replace(/^www\\./,''):'';
+  const host=u=>u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash?u.hostname.toLowerCase().replace(/^www\./,''):'';
   return !!host(x)&&host(x)===host(y);
  }catch{return false}
 }
