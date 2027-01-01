@@ -11,6 +11,7 @@ async function api(act,data={}){
  return j;
 }
 function mode(signup){el('loginForm').hidden=signup;el('signupForm').hidden=!signup;el('loginTab').setAttribute('aria-pressed',String(!signup));el('signupTab').setAttribute('aria-pressed',String(signup));}
+function signalAuth(){try{localStorage.setItem('dartrun-auth-change',String(Date.now()))}catch{}}
 function signedOut(){current=null;el('dashboard').hidden=true;el('auth').hidden=false;el('logout').hidden=true;el('accountTitle').textContent='Welcome to DartRun';el('orders').replaceChildren();el('profileName').textContent='';el('profileEmail').textContent='';el('address').value='';}
 function profile(customer){current=customer;showAccountPro(customer);el('auth').hidden=true;el('dashboard').hidden=false;el('logout').hidden=false;el('accountTitle').textContent='My account';el('profileName').textContent=customer.username;el('profileEmail').textContent=customer.email;el('address').value=customer.saved_address||'';}
 function orders(items){
@@ -25,12 +26,12 @@ async function task(button,fn){if(busy)return;busy=true;if(button)button.disable
 async function loadHistory(){const r=await api('history');profile(r.customer);orders(r.orders)}
 el('loginTab').onclick=()=>{mode(false);message()};
 el('signupTab').onclick=()=>{mode(true);message()};
-el('loginForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('password').value;el('password').value='';const r=await api('login',{login:el('login').value,password});profile(r.customer);await loadHistory()})};
+el('loginForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('password').value;el('password').value='';const r=await api('login',{login:el('login').value,password});signalAuth();if(new URLSearchParams(location.search).get('next')==='runs'){location.replace('/#runs');return}profile(r.customer);await loadHistory()})};
 el('signupForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const password=el('newPassword').value;el('newPassword').value='';const r=await api('signup',{username:el('username').value,email:el('email').value,password});el('login').value=el('email').value;el('resendEmail').value=el('email').value;mode(false);el('verificationHelp').open=!r.confirmed;message(r.message)})};
 el('resendForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const r=await api('resend-verification',{email:el('resendEmail').value});message(r.message)})};
 el('addressForm').onsubmit=e=>{e.preventDefault();task(e.submitter,async()=>{const r=await api('save-address',{address:el('address').value});profile(r.customer);message('Saved delivery address updated.')})};
 el('refresh').onclick=e=>task(e.currentTarget,loadHistory);
-el('logout').onclick=e=>task(e.currentTarget,async()=>{await api('logout');signedOut();el('password').value='';message('Signed out.')});
+el('logout').onclick=e=>task(e.currentTarget,async()=>{await api('logout');signalAuth();signedOut();el('password').value='';message('Signed out.')});
 (async()=>{
  let recoveryToken='';
  function recovery(reset){
