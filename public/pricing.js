@@ -19,7 +19,282 @@ function words(raw){
   .split(/\s+/).filter(w=>w&&!['the','a','x','inch','in','inches','of','thread','head','standard','and'].includes(w))
   .map(w=>w.length>3?w.replace(/s$/,''):w)
 }
-const indexed=products.map(item=>({item,tokens:words([item.name,item.searchName,item.unit,item.sku,item.group,item.sku==='100573633'?'compression':'',quantityName(item)==='Boxes'?'box':''].join(' '))}));
+// Supplier references for brand discovery only. No stock or price inference.
+// https://www.homedepot.com/b/Tools-Power-Tools-Drills-Power-Drills/Drill-Driver/Cordless/Tool-Only/N-5yc1vZc7jjZ1z140i3Z1z1cs7oZ1z23lsz
+// https://www.homedepot.com/b/Tools-Power-Tools-Drills/RIDGID-18V/Drill-Driver/Cordless/N-5yc1vZc27fZ1z140i3Z1z1cs7oZ1z236dm
+// https://www.lowes.com/best-sellers/tools/power-tools/drills-drivers/drills/4294607722
+// https://www.denverwinair.com/products-category.html
+// https://www.abcsupply.com/location/denver-co-80207-1326/
+// https://www.sherwin-williams.com/homeowners/paints-and-supplies/shop-brands/purdy
+// https://www.generalair.com/welder-repair/
+// https://www.flooranddecor.com/tile-mortars-and-thinsets-installation-materials
+// https://www.siteone.com/en/irrigation-controllers/c/sh1414116
+// https://www.homedepot.com/b/Building-Materials-Drywall/Premixed-Joint-Compound/Conventional-Weight/N-5yc1vZar3dZ1z10nvrZ1z1sfi8
+// https://www.homedepot.com/b/Building-Materials-Concrete-Cement-Masonry/Quikrete/N-5yc1vZarlkZ2kj
+// https://www.homedepot.com/p/345878029
+// https://www.homedepot.com/b/Tools-Power-Tools-Nail-Guns-Framing-Nailers/Cordless/N-5yc1vZc2bfZ1z1spvr
+// https://www.homedepot.com/b/Tools-Power-Tools-Saws-Circular-Saws/N-5yc1vZc2dc
+// https://www.homedepot.com/b/Tools-Power-Tools-Drills-Impact-Drivers/N-5yc1vZc29x
+const brandGroups={
+ "drill": [
+  "Milwaukee",
+  "DEWALT",
+  "Makita",
+  "RYOBI",
+  "RIDGID",
+  "Bosch",
+  "CRAFTSMAN",
+  "Kobalt"
+ ],
+ "thermostat": [
+  "Honeywell",
+  "ecobee",
+  "American Standard",
+  "White Rodgers"
+ ],
+ "exhaust fan": [
+  "Broan",
+  "Penn",
+  "ThermoTek"
+ ],
+ "booster fan": [
+  "DiversiTech",
+  "Suncourt"
+ ],
+ "duct fitting": [
+  "Southwark"
+ ],
+ "flex duct": [
+  "JPL"
+ ],
+ "air register": [
+  "Hart & Cooley",
+  "Metal-Fab"
+ ],
+ "water heater": [
+  "A. O. Smith",
+  "Rinnai"
+ ],
+ "duct tape": [
+  "Polyken"
+ ],
+ "smoke detector": [
+  "Kidde"
+ ],
+ "carbon monoxide detector": [
+  "Kidde"
+ ],
+ "vacuum pump": [
+  "JB Industries"
+ ],
+ "zone damper": [
+  "Honeywell"
+ ],
+ "condenser pad": [
+  "DiversiTech"
+ ],
+ "vent pipe": [
+  "Metal-Fab"
+ ],
+ "coil cleaner": [
+  "Nu-Calgon"
+ ],
+ "duct adhesive": [
+  "Hardcast"
+ ],
+ "mini split": [
+  "LG"
+ ],
+ "attic fan": [
+  "QuietCool"
+ ],
+ "push fit fitting": [
+  "SharkBite"
+ ],
+ "asphalt shingles": [
+  "CertainTeed",
+  "GAF",
+  "Malarkey",
+  "Owens Corning",
+  "TAMKO"
+ ],
+ "roof tile": [
+  "Boral",
+  "Eagle",
+  "Ludowici",
+  "Bartile"
+ ],
+ "paint brush": [
+  "Purdy"
+ ],
+ "paint roller": [
+  "Purdy"
+ ],
+ "welder": [
+  "Miller",
+  "Lincoln Electric",
+  "Hobart",
+  "ESAB"
+ ],
+ "thinset": [
+  "MAPEI",
+  "Schluter"
+ ],
+ "epoxy grout": [
+  "MAPEI"
+ ],
+ "mortar mixer": [
+  "Rubi"
+ ],
+ "irrigation controller": [
+  "Hunter",
+  "Rain Bird",
+  "Toro"
+ ],
+ "joint compound": [
+  "USG Sheetrock",
+  "ProForm"
+ ],
+ "concrete mix": [
+  "Quikrete"
+ ],
+ "thhn wire": [
+  "Cerrowire"
+ ],
+ "framing nailer": [
+  "Milwaukee",
+  "DEWALT",
+  "Makita",
+  "RYOBI"
+ ],
+ "circular saw": [
+  "Milwaukee",
+  "DEWALT",
+  "Makita"
+ ],
+ "impact driver": [
+  "Milwaukee",
+  "DEWALT",
+  "Makita",
+  "RYOBI"
+ ],
+ "clamp meter": [
+  "Klein Tools",
+  "Fluke"
+ ],
+ "tubing cutter": [
+  "RIDGID",
+  "Milwaukee"
+ ],
+ "drill bit": [
+  "Bosch",
+  "DEWALT",
+  "Milwaukee"
+ ],
+ "hammer drill": [
+  "Milwaukee",
+  "DEWALT",
+  "Makita",
+  "RYOBI",
+  "RIDGID",
+  "Bosch"
+ ],
+ "paint sprayer": [
+  "Graco",
+  "Wagner"
+ ],
+ "sprinkler head": [
+  "Rain Bird",
+  "Hunter"
+ ],
+ "string trimmer": [
+  "RYOBI",
+  "EGO",
+  "DEWALT"
+ ],
+ "drywall screw gun": [
+  "Makita",
+  "DEWALT",
+  "Milwaukee"
+ ],
+ "joist hanger": [
+  "Simpson Strong-Tie"
+ ],
+ "garden hose": [
+  "Flexzilla",
+  "Gilmour"
+ ],
+ "safety glasses": [
+  "3M",
+  "Milwaukee"
+ ],
+ "pipe wrench": [
+  "RIDGID",
+  "Milwaukee"
+ ],
+ "multimeter": [
+  "Klein Tools",
+  "Fluke"
+ ],
+ "angle grinder": [
+  "DEWALT",
+  "Makita",
+  "Milwaukee"
+ ],
+ "tape measure": [
+  "Stanley",
+  "Milwaukee",
+  "DEWALT"
+ ],
+ "shingles": [
+  "CertainTeed",
+  "GAF",
+  "Malarkey",
+  "Owens Corning",
+  "TAMKO"
+ ],
+ "grout": [
+  "MAPEI",
+  "Custom Building Products"
+ ],
+ "hammer": [
+  "Estwing",
+  "Stanley"
+ ],
+ "drywall screws": [
+  "Grip-Rite",
+  "Everbilt"
+ ],
+ "framing nails": [
+  "Grip-Rite",
+  "Paslode"
+ ],
+ "roofing nails": [
+  "PRO-FIT",
+  "Everbilt"
+ ],
+ "laser level": [
+  "Bosch",
+  "DEWALT",
+  "Milwaukee"
+ ]
+};
+function brandOptions(raw){
+ const tokens=words(raw);
+ if(tokens.includes('drill')&&tokens.some(t=>['screw','battery','adapter','charger','case','brush','attachment','chuck','press','hole','auger'].includes(t)))return [];
+ const group=Object.keys(brandGroups).sort((a,b)=>b.length-a.length).find(k=>words(k).every(w=>tokens.includes(w)));
+ if(!group)return [];
+ const brands=brandGroups[group];
+ if(brands.some(b=>words(b).every(w=>tokens.includes(w))))return [];
+ return brands.filter(b=>raw.length+b.length+1<=145);
+}
+function brandPicker(name){
+ const brands=brandOptions(name);
+ if(!brands.length)return '';
+ const chip=b=>'<button type="button" data-brand="'+esc(b)+'">'+esc(b)+'</button>';
+ return '<div class="brandOptions" role="group" aria-label="Optional brands"><small>Brand preference <span>· optional</span></small>'+brands.slice(0,4).map(chip).join('')+(brands.length>4?'<button type="button" data-morebrands>More brands</button>':'')+'</div>';
+}
+const indexed=products.map(item=>({item,tokens:words([item.name,item.searchName,item.name==='2 × 4 wood stud'?'8 ft':'',item.searchName?.includes('ScotchBlue')?'blue':'',item.unit,item.sku,item.group,item.sku==='100573633'?'compression':'',quantityName(item)==='Boxes'?'box':''].join(' '))}));
 function findProducts(raw,answers={},group=''){
  const {pack,style,...attrs}=answers;
  const description=[raw,style,...Object.values(attrs)].filter(Boolean).join(' ');
@@ -28,6 +303,8 @@ function findProducts(raw,answers={},group=''){
  const screwDimensions=keys.includes('screw')?words(description.replace(/\b\d+\s*(?:lbs?|pounds?|pack|count|pieces?)\b/gi,'')).filter(t=>/^\d/.test(t)):[];
 
  return indexed.filter(({item,tokens})=>{
+  if(keys.includes('drill')&&!keys.includes('screw')&&tokens.includes('screw'))return false;
+  if(keys.includes('roller')&&!keys.includes('cover')&&tokens.includes('cover'))return false;
   if(group&&item.group!==group)return false;
   if(screwDimensions.length&&screwDimensions.some(d=>!words(item.name).includes(d)&&d!==item.sku))return false;
   if(pack&&['Boxes','Packs','Bags','Rolls','Pairs'].includes(pack)&&quantityName(item)!==pack)return false;
@@ -94,7 +371,7 @@ function offers(items,limit=3){
   }
   items=first.concat(rest)
  }
- return items.slice(0,limit).map(p=>`<button class="offer" type="button" data-sku="${p.sku}"><span>${esc(p.name)}<small>${esc(p.unit)} · ${basis(p)}</small></span><strong>Est. ${dollars(p.cost)}</strong></button>`).join('')
+ return items.slice(0,limit).map(p=>`<button class="offer" type="button" data-sku="${p.sku}"><span>${esc(p.searchName||p.name)}<small>${esc(p.unit)} · ${basis(p)}</small></span><strong>Est. ${dollars(p.cost)}</strong></button>`).join('')
 }
 function searchFor(row,spec){return findProducts(readPart(row).name,spec?.answers)}
 function drawRow(row){
@@ -112,8 +389,8 @@ function drawRow(row){
   panel.innerHTML=`<div class="picked"><div class="between"><strong>Est. ${dollars(item.cost)} · ${esc(item.unit)}</strong>${row.product?'<button type="button" class="text" data-edit>Change</button>':''}</div>${row.estimate?'<small>Based on '+esc(item.name)+'</small>':''}<div class="extPrice"></div>${sources(item)}</div>`;
   drawExtension(row);return
  }
- panel.innerHTML=(p.name?(items.length?'<small>'+matchPrompt(items)+'</small><div class="offerList">'+offers(items)+'</div>':'<small>No matching estimate yet. You can still request this item.</small>'):'')+
- '<button type="button" class="text browse">'+icon('store',17)+(p.name&&items.length>3?'See all '+items.length+' results':'Browse price estimates')+'</button>'
+ panel.innerHTML=brandPicker(p.name)+(p.name&&items.length?'<small>Optional matches</small><div class="offerList">'+offers(items,2)+'</div>':'')+
+ (!p.name||items.length>2?'<button type="button" class="text browse">'+icon('store',17)+(p.name?'All '+items.length+' matches':'Browse price estimates')+'</button>':'')
 }
 
 function drawExtension(row){
@@ -127,6 +404,15 @@ function wirePrices(row,part){
  }
  panel.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-morebrands')){
+   b.outerHTML=brandOptions(readPart(row).name).slice(4).map(v=>'<button type="button" data-brand="'+esc(v)+'">'+esc(v)+'</button>').join('');
+   return
+  }
+  if(b.dataset.brand){
+   const field=row.querySelector('.partName');
+   field.value=b.dataset.brand+' '+field.value.trim();
+   showHint(row);drawRow(row);refreshQuote();field.focus();field.setSelectionRange(field.value.length,field.value.length);return
+  }
   if(b.dataset.sku)return confirmItem(row,bySku.get(b.dataset.sku));
   if(b.hasAttribute('data-edit')){
    const field=row.querySelector('.partName');
@@ -171,19 +457,19 @@ function confirmItem(row,item){
  ${p.name?'<p class="wasItem">This product will replace your request<br><b>'+esc(p.qty||1)+' × '+esc(partDescription(p))+'</b></p>':''}
  ${bundle?'<p class="rule">Sold as a whole '+esc(item.unit)+'. Enter how many '+unit.toLowerCase()+' to buy.</p>':''}
  <label for="buyQty">${unit==='Qty'?'Quantity':unit}</label>
- <input id="buyQty" inputmode="numeric" required pattern="[0-9]+" maxlength="6" placeholder="Enter quantity" value="${ask?'':p.qty||1}">
+ <input id="buyQty" inputmode="numeric" required pattern="[0-9]+" maxlength="3" placeholder="Enter quantity" value="${ask?'':p.qty||1}">
  <div id="linePreview" class="row" aria-live="polite"></div>
  <button class="primary wide" type="submit">Use this item</button>
  <button class="text wide" type="button" data-act="close">Keep my request</button></form>`);
  const q=$('#buyQty');
  const preview=()=>{
-  const valid=/^[0-9]{1,6}$/.test(q.value)&&+q.value>0;
-  $('#linePreview').innerHTML=valid?'<span>Estimate before tax</span><strong>'+dollars(item.cost*Number(q.value))+'</strong>':'Enter a quantity of 1 or more.';
+  const valid=/^[0-9]{1,3}$/.test(q.value)&&+q.value>0;
+  $('#linePreview').innerHTML=valid?'<span>Estimate before tax</span><strong>'+dollars(item.cost*Number(q.value))+'</strong>':'Enter 1–999 selling units.';
   $('#chooseProduct button[type=submit]').disabled=!valid
  };
  q.oninput=preview;preview();
  $('#chooseProduct').onsubmit=e=>{
-  e.preventDefault();if(!+q.value||!q.validity.valid)return;
+  e.preventDefault();if(!Number.isInteger(+q.value)||+q.value<1||+q.value>999||!q.validity.valid)return;
   row.product=item;row.spec=null;
   row.querySelector('.partName').value=item.name;
   row.querySelector('.qty').value=q.value;
@@ -209,3 +495,4 @@ function estimateData(r){
  const t=listTotals(r.parts||[]);
  return {...t,delivery:r.fee*100,total:t.sum+r.fee*100}
 }
+
