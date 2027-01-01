@@ -17,6 +17,14 @@ function config(env,admin=false){
  if(!admin&&(key.startsWith('sb_secret_')||key===env.SUPABASE_SERVICE_ROLE_KEY||key===env.SUPABASE_SECRET_KEY))throw fail('Customer account public key is not configured.',503);
  return {url:url.replace(/\/$/,''),key};
 }
+function checkMail(r){
+ if(r.ok)return;
+ const code=r.data?.error_code||r.data?.code;
+ if(code==='email_address_not_authorized')throw fail('DartRun cannot send verification emails to this address yet. Please contact support.',503);
+ if(code==='over_email_send_rate_limit'||r.status===429)throw fail('Email request limit reached. Check your inbox for the latest link before requesting another.',429);
+ if(code==='email_address_invalid')throw fail('Check your email address and try again.');
+ if(/sending confirmation email/i.test(r.data?.msg||r.data?.message||''))throw fail('Verification email could not be sent. Please try again later.',503);
+}
 function origin(env){
  const v=env.DARTRUN_SITE_URL||'';
  if(!/^https:\/\/[a-zA-Z0-9.-]+\/?$/.test(v))throw fail('Customer account site is not configured.',503);
@@ -115,6 +123,8 @@ export async function handleAccounts(req,env=process.env,f=fetch){
    const name=normalized(b.username),address=normalized(b.email);
    if(!username(name)||!email(address)||typeof b.password!=='string'||b.password.length<8||b.password.length>72)throw fail('Use a 3–30 character username, valid email and password of 8–72 characters.');
    const r=await call(env,f,'/auth/v1/signup?redirect_to='+encodeURIComponent(origin(env)+'/account.html'),{method:'POST',body:{email:address,password:b.password,data:{dartrun_username:name}}});
+   checkMail(r);
+   if(r.ok&&r.data?.access_token&&r.data?.user?.email_confirmed_at)return reply({confirmed:true,message:'Account confirmed. Sign in with your email and password.'});
    if(!r.ok){if(r.status===429)throw fail('Too many attempts. Please wait before trying again.',429);if(r.status>=500)throw fail('Registration failed. Username may be taken, or the account database may need setup.',409);throw fail('Could not create the account. Check the username, email and password.',400)}
    // Do not disclose whether an existing email was registered. Confirmation is handled by Auth.
    return reply({message:'Your first sign-in requires email confirmation. Check your inbox and spam folder, open the verification link, then sign in. If already registered and confirmed, sign in normally.'});
@@ -123,8 +133,8 @@ export async function handleAccounts(req,env=process.env,f=fetch){
    const address=normalized(b.email);
    if(!email(address))throw fail('Enter a valid email address.');
    const r=await call(env,f,'/auth/v1/resend?redirect_to='+encodeURIComponent(origin(env)+'/account.html'),{method:'POST',body:{type:'signup',email:address}});
-   if(r.status===429)throw fail('Please wait before requesting another verification email.',429);
-   if(r.status>=500)throw fail('Email service unavailable. Try again later.',503);
+   checkMail(r);
+   if(!r.ok&&r.data?.error_code!=='user_not_found')throw fail('Unable to request a verification email. Try signing in or request a link later.',503);
    // Never expose whether the email exists or has already been verified.
    return reply({message:'If this account still needs verification, we will send a new link. Check your inbox and spam folder.'});
   }
