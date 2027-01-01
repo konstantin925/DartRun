@@ -7,17 +7,17 @@
 <script defer src="tiers.js"></script><script defer src="dispatch.js"></script>
 </head>
 <body class="driverPage">
-<header><div class="driverHead"><div class="driverBrand"><img src="media/dartrun.webp" alt="DartRun"><b>DRIVER</b></div><a href="/driver">Practice run</a></div></header>
+<header><div class="driverHead"><div class="driverBrand"><img src="media/dartrun.webp" alt="DartRun"><b>DRIVER</b></div><a href="/">Customer view</a></div></header>
 <main class="driverMain">
-<div class="inbox-heading"><div><p class="muted">Driver dispatch · Test mode</p><h1>Order inbox</h1></div><button id="logout" class="text" hidden>Sign out</button></div>
+<div class="inbox-heading"><div><p class="muted">Driver inbox · Test mode</p><h1>Order inbox</h1></div><button id="logout" class="text" hidden>Sign out</button></div>
 <form class="panel driverLogin" id="signin">
 <label for="password">Driver password</label>
 <input id="password" type="password" autocomplete="current-password" required minlength="20">
 <button class="primary wide">Open inbox</button>
 </form>
+<p class="dispatchIntro">New order alerts arrive by text and email. Open the alert link, sign in once, then use this inbox to review and accept each run. New orders appear automatically.</p>
 <p id="message" role="status" class="panel" hidden></p>
 <section id="inbox" hidden><div class="inbox-heading"><h2>Orders</h2><button class="text" id="refresh">Refresh</button></div><div id="orders"></div></section>
-<p class="driverFoot"><a href="/owner.html">Owner customer management</a></p>
 <p class="driverFoot">Payment authorizations are simulated. Do not buy or deliver materials.</p>
 </main>
 </body>
