@@ -3,7 +3,15 @@ const el=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const usd=n=>'$'+(n/100).toFixed(2);
 let current=null,busy=false,trackingBusy=false,accountMaps=new Map(),snapshot='',allOrders=[],runFilter='all';
-const runsView=['runs','tracking'].includes(new URLSearchParams(location.search).get('next'));
+const query=new URLSearchParams(location.search);
+const trackView=query.get('next')==='tracking',runsView=trackView||query.get('next')==='runs';
+const trackSignIn=query.get('signin')==='1';
+function trackingPlaceholder(show,guest=false){
+ el('trackingPlaceholder').hidden=!show;
+ el('trackingSignIn').hidden=!guest;
+ el('historyControls').hidden=show;
+ el('orders').hidden=show;
+}
 let submitted=new URLSearchParams(location.search).get('ordered')||'';
 const {progress}=RunMap;
 const message=(text='')=>{el('message').textContent=text;el('message').hidden=!text};
@@ -15,12 +23,14 @@ async function api(act,data={}){
 }
 function mode(signup){el('loginForm').hidden=signup;el('signupForm').hidden=!signup;el('loginTab').setAttribute('aria-pressed',String(!signup));el('signupTab').setAttribute('aria-pressed',String(signup));}
 function signalAuth(){try{localStorage.setItem('dartrun-auth-change',String(Date.now()))}catch{}}
-function signedOut(){allOrders=[];accountMaps.forEach(m=>m.remove());accountMaps.clear();snapshot='';current=null;el('dashboard').hidden=true;el('auth').hidden=false;el('logout').hidden=true;el('accountTitle').textContent='Welcome to DartRun';el('orders').replaceChildren();el('profileName').textContent='';el('profileEmail').textContent='';el('address').value='';}
-function profile(customer){current=customer;showAccountPro(customer);el('auth').hidden=true;el('dashboard').hidden=false;el('logout').hidden=false;el('accountTitle').textContent=runsView?'My runs':'My account';el('profileCard').hidden=runsView;el('accountBack').hidden=!runsView;el('profileName').textContent=customer.username;el('profileEmail').textContent=customer.email;el('address').value=customer.saved_address||'';}
+function signedOut(){allOrders=[];accountMaps.forEach(m=>m.remove());accountMaps.clear();snapshot='';current=null;el('dashboard').hidden=true;el('auth').hidden=false;el('logout').hidden=true;el('accountTitle').textContent='Welcome to DartRun';trackingPlaceholder(false);el('orders').replaceChildren();if(trackView&&!trackSignIn){el('auth').hidden=true;el('accountTitle').textContent='Track order';trackingPlaceholder(true,true)}el('profileName').textContent='';el('profileEmail').textContent='';el('address').value='';}
+function profile(customer){current=customer;showAccountPro(customer);el('auth').hidden=true;el('dashboard').hidden=false;el('logout').hidden=false;el('accountTitle').textContent=trackView?'Track order':runsView?'My runs':'My account';el('profileCard').hidden=runsView;el('accountBack').hidden=!runsView;el('profileName').textContent=customer.username;el('profileEmail').textContent=customer.email;el('address').value=customer.saved_address||'';}
 function isActiveOrder(o){return o.payment_state==='authorized'&&o.driver_status!=='delivered'}
 function orders(items){
  allOrders=items;
  snapshot=JSON.stringify(items);
+ trackingPlaceholder(trackView&&items.length===0);
+ if(trackView&&!items.length){accountMaps.forEach(m=>m.remove());accountMaps.clear();el('orders').replaceChildren();return}
  const displayed=items.filter(o=>runFilter==='all'||(runFilter==='active'?isActiveOrder(o):!isActiveOrder(o)));
  const oldMaps=accountMaps;
  accountMaps=new Map();
@@ -61,7 +71,7 @@ el('logout').onclick=e=>task(e.currentTarget,async()=>{await api('logout');signa
 (async()=>{
  let recoveryToken='';
  function recovery(reset){
-  signedOut();el('auth').hidden=true;el('recovery').hidden=false;
+  signedOut();trackingPlaceholder(false);el('auth').hidden=true;el('recovery').hidden=false;
   el('forgotForm').hidden=reset;el('resetForm').hidden=!reset;
   el('accountTitle').textContent=reset?'Choose a new password':'Reset your password';
   message();
@@ -98,9 +108,9 @@ el('logout').onclick=e=>task(e.currentTarget,async()=>{await api('logout');signa
   if(!recoveryToken)message('Request a fresh password reset link.');
   return;
  }
- if(verificationError){signedOut();message('This email link is invalid or expired. Use Forgot password? for a new reset link or request another verification email below.');return}
+ if(verificationError){signedOut();trackingPlaceholder(false);el('auth').hidden=false;message('This email link is invalid or expired. Use Forgot password? for a new reset link or request another verification email below.');return}
  try{const r=await api('identity');if(!r.enabled){signedOut();el('auth').hidden=true;message('Customer accounts are not enabled yet. You can still order as a guest.');return}
- if(r.customer){profile(r.customer);await loadHistory()}else{signedOut();if(verificationError){el('verificationHelp').open=true;message('The verification link expired or is invalid. Request a new email below.')}else if(confirm)message('Email confirmation complete. Sign in to continue.')}}
+ if(r.customer){profile(r.customer);await loadHistory()}else{signedOut();if(verificationError){el('verificationHelp').open=true;message('The verification link expired or is invalid. Request a new email below.')}else if(confirm){trackingPlaceholder(false);el('auth').hidden=false;message('Email confirmation complete. Sign in to continue.')}}}
  catch(e){signedOut();message(e.message)}
 })();
 

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000943"><title>DartRun | Customer Account</title>
 <link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="accounts.css"><link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="run-map.css?v=dispatchonly1"><script defer src="run-map.js?v=dispatchonly1"></script><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="payments.js?v=dispatchonly1"></script><script defer src="account.js?v=dispatchonly1"></script>
+<link rel="stylesheet" href="run-map.css?v=dispatchonly1"><script defer src="run-map.js?v=dispatchonly1"></script><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="payments.js?v=dispatchonly1"></script><script defer src="account.js?v=trackempty1"></script>
 <style>
 .upgrade-link{display:inline-flex;align-items:center;gap:5px;color:#006977;background:transparent;border:0;padding:6px 2px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .upgrade-link:hover{text-decoration:underline}
@@ -12,6 +12,7 @@
 #proDetails .account-title{display:grid}
 #proDetails .muted{font-size:14px}
 .account-run-filters{display:flex;gap:8px;margin:8px 0 12px}.account-run-filters button{border:1px solid #d2dde5;background:#fff;color:#08193c;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:650}.account-run-filters button[aria-pressed=true]{color:white;background:#000943;border-color:#000943}.customer-route-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}.customer-route-title small{color:#416575;font-size:.78rem}
+.tracking-placeholder{min-height:clamp(220px,50vh,440px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}.tracking-placeholder img{width:min(240px,62vw);height:auto;object-fit:contain;filter:drop-shadow(0 1px 2px #071a3a55);opacity:.63}.tracking-placeholder[hidden],#historyControls[hidden],#orders[hidden],#trackingSignIn[hidden]{display:none!important}
 </style></head><body>
 <header><div class="wrap account-head"><a href="/" class="brand" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a><a href="/" class="back-link">New delivery</a></div></header>
 <main class="account-main">
@@ -53,10 +54,11 @@
 <form id="addressForm" class="account-form"><label for="address">Saved delivery address</label><input id="address" placeholder="Job site or business address" maxlength="150" autocomplete="street-address"><button type="submit" class="secondary">Save address</button></form>
 </div>
 
-<div class="account-title history-title"><h2>Order history</h2><button type="button" class="text" id="refresh">Refresh</button></div>
-<div class="account-run-filters" id="runFilters"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="active" aria-pressed="false">Active</button><button type="button" data-filter="past" aria-pressed="false">Past</button></div><p class="muted">Submitted orders and driver-confirmed tracking.</p>
+<div id="historyControls"><div class="account-title history-title"><h2>Order history</h2><button type="button" class="text" id="refresh">Refresh</button></div>
+<div class="account-run-filters" id="runFilters"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="active" aria-pressed="false">Active</button><button type="button" data-filter="past" aria-pressed="false">Past</button></div><p class="muted">Submitted orders and driver-confirmed tracking.</p></div>
 <div id="orders" class="account-list"></div>
 </section>
+<section id="trackingPlaceholder" class="tracking-placeholder" hidden aria-label="No tracking orders"><img src="media/dartrun.webp" alt="DartRun" width="240" decoding="async"><a id="trackingSignIn" class="text" href="/account.html?next=tracking&amp;signin=1" hidden>Sign in to track your orders</a></section>
 <section id="proDetails" popover="auto" aria-labelledby="proHeading"><button type="button" class="text" style="float:right" popovertarget="proDetails" popovertargetaction="hide" aria-label="Close">✕</button>
 <div class="account-title"><div><h2 id="proHeading">DartRun Pro</h2><p><strong>$49.99</strong> / month · Renews monthly</p></div>
 <button type="button" class="primary" id="joinPro">Join Pro</button></div>
