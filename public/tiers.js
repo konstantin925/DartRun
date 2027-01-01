@@ -18,7 +18,7 @@ globalThis.DartRunTierPolicy=(()=>{
   let field='',error='';
   if(capacity){field=weightLb>100||(count===1&&weightLb>50)?'weightLb':'handling';error='This load needs a capacity check before ordering (over 100 lb total, over 50 lb in one package, over 6 ft long, or two-person handling). Contact DartRun before checkout.'}
   else if(!counted){field='count';error='Enter the number of packages or individual delivery units.'}
-  else if(!weighed){field='weightLb';error='Enter the estimated total packed weight in pounds (at least 0.1 lb).'}
+  else if(weightLb!=null&&!weighed){field='weightLb';error='Enter the estimated total packed weight in pounds (at least 0.1 lb).'}
   else if(!sized){field='handling';error='Choose the size and handling of your load.'}
   return {type,valid:!error,capacity,field,error,hasEstimate:counted||weighed||handling==='bulky'||handling==='special'};
  }
@@ -26,5 +26,5 @@ globalThis.DartRunTierPolicy=(()=>{
 })();
 const deliveryTiers=DartRunTierPolicy.tiers;
 const tierLabel=type=>Number.isInteger(type)&&deliveryTiers[type]?deliveryTiers[type].name:'';
-const tierLoadLabel=load=>load&&DartRunTierPolicy.countOK(load.count)&&typeof load.weightLb==='number'?
- load.count+' '+(load.count===1?'unit':'units')+' · '+load.weightLb+' lb'+(load.handling==='bulky'?' · Bulky/long':''):'';
+const tierLoadLabel=load=>load&&DartRunTierPolicy.countOK(load.count)?
+ load.count+' '+(load.count===1?'unit':'units')+' · '+(load.weightLb==null?'Weight unknown':load.weightLb+' lb')+(load.handling==='bulky'?' · Bulky/long':''):'';
