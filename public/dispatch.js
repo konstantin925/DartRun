@@ -3,6 +3,8 @@ const byId=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const dollars=n=>'$'+(n/100).toFixed(2);
 let password='',busy=false,loggedIn=false,session=0;
+const savedPassword='dartrun-driver-session';
+try{password=sessionStorage.getItem(savedPassword)||''}catch{}
 const message=(text='')=>{byId('message').textContent=text;byId('message').hidden=!text};
 async function api(act,extra={}){
  const r=await fetch('/api/dispatch',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+password},body:JSON.stringify({act,...extra})});
@@ -30,7 +32,7 @@ function showOrders(orders){
  });
 }
 function signOut(){
- session++;password='';loggedIn=false;byId('signin').hidden=false;byId('inbox').hidden=true;byId('logout').hidden=true;byId('orders').replaceChildren();byId('password').value='';message();
+ session++;password='';loggedIn=false;try{sessionStorage.removeItem(savedPassword)}catch{}byId('signin').hidden=false;byId('inbox').hidden=true;byId('logout').hidden=true;byId('orders').replaceChildren();byId('password').value='';message();
 }
 async function refresh(clear=true){
  if(busy||!password)return;
@@ -40,7 +42,8 @@ async function refresh(clear=true){
  }catch(e){if(generation!==session)return;if(e.status===403)signOut();message(e.message)}
  finally{busy=false;byId('refresh').disabled=false}
 }
-byId('signin').onsubmit=async e=>{e.preventDefault();if(busy)return;password=byId('password').value;await refresh();if(loggedIn)byId('password').value=''};
+byId('signin').onsubmit=async e=>{e.preventDefault();if(busy)return;password=byId('password').value;await refresh();if(loggedIn){try{sessionStorage.setItem(savedPassword,password)}catch{}byId('password').value=''}else password=''};
 byId('logout').onclick=signOut;
 byId('refresh').onclick=()=>refresh();
 setInterval(()=>{if(loggedIn&&!document.hidden)refresh(false)},15000);
+if(password)refresh(false);
