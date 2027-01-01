@@ -16,16 +16,17 @@ async function paymentCustomer(){
  return j.customer?.id||null;
 }
 function stripeOrder(r){return {type:r.type,load:r.load,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{returnType:r.returnType,correctItem:r.correctItem,exchangeRef:r.exchangeRef,pickup:r.pickup,site:r.site,notes:r.notes,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,...(r.returnPhoto?{returnPhoto:r.returnPhoto}:{}),parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
-async function startStripe(kind,order,confirmedTotal,button){
+async function startStripe(kind,order,confirmedTotal,button,expectedAccount=null){
  button.disabled=true;
  try{
   const account=await paymentCustomer();
+  if(expectedAccount&&account!==expectedAccount)throw Error('Sign in again before joining Pro.');
   const key=kind==='pro'?'pro':Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(order)))),x=>x.toString(16).padStart(2,'0')).join('');
   const records=paymentTests();
   // Reuse the token on retries, including a network failure after Stripe created the session.
   let record=records.find(x=>(x.account??null)===account&&x.key===key&&['creating','open'].includes(x.state));
   if(!record){record={kind,key,account,token:newPaymentToken(),state:'creating',at:Date.now()};records.unshift(record);savePaymentTests(records)}
-  const s=await stripeCall({act:'create',kind,order,confirmedTotal,token:record.token});
+  const s=await stripeCall({act:'create',fromAccount:!!expectedAccount,kind,order,confirmedTotal,token:record.token});
   Object.assign(record,{id:s.id,state:'open'});savePaymentTests(records);
   location.assign(s.url)
  }catch(e){notify(e.message);button.disabled=false}
