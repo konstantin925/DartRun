@@ -86,8 +86,8 @@ function price(r){
  const returnTrip=r.returnType?'<div class="return-review"><b>'+ (r.returnType==='exchange'?'Return & replacement':'Return only')+'</b><p>Collect from '+esc(r.site)+' · return to '+esc(r.pickup)+'</p>'+ (r.returnType==='exchange'?'<p>Bring back '+esc(r.correctItem)+' to the same job site</p>':'')+'</div>':'';
  const materials=r.shop&&(count||unknown)?row(unknown&&count?'Priced items':'Materials',count?dollars(sum):'Price pending'):'';
  return returnTrip+materials+row('Delivery',dollars(r.base*100))+(r.rush?row('ASAP',dollars(r.rush*100)):'')+
- (unknown?'<p class="awaitingPrice">'+unknown+(unknown===1?' item needs':' items need')+' a store price. Only delivery is included in this demo payment.</p>':'')+
- '<div class="row total"><span>'+(unknown?'Delivery only':count?'Estimated total':'Delivery total')+'</span><strong>'+dollars(unknown?delivery:total)+'</strong></div>'+
+ (unknown?'<p class="awaitingPrice">'+unknown+(unknown===1?' item needs':' items need')+' a price estimate. Enter it at checkout to include materials in the authorization.</p>':'')+
+ '<div class="row total"><span>'+(unknown?'Delivery fee before materials':count?'Estimated total':'Delivery total')+'</span><strong>'+dollars(unknown?delivery:total)+'</strong></div>'+
  (count&&!unknown?'<small>Before tax. Final materials cost comes from the receipt.</small>':r.returnType?'<small>One delivery fee. Store refunds and price differences are handled separately.</small>':!r.shop?'<small>Pay the store separately for materials.</small>':'')
 }
 // Keep the initial selection separate from the automatically calculated tier.
