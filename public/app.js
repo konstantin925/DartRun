@@ -127,6 +127,7 @@ function repeat(r){
 function clearErrors(){all('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));$('#problem').hidden=true;$('#problem').removeAttribute('aria-labelledby')}
 function updateDetails(){
  setMode(mode);$('#details .sample').hidden=(shopping()?partsData().some(p=>p.name):!!get('ticket'))&&!!get('site');
+ $('#detailsTitle').textContent=returning()?'Returns & Exchanges':'Delivery details';
  $('#details .sample').hidden=returning()||$('#details .sample').hidden;
  if(returning()&&!$('#returnPhoto').files.length)$('#returnPhotoPreview').hidden=true;
  $('#items').placeholder='Example: '+loads[type].items;
@@ -172,7 +173,7 @@ function route(r){
  return `<div class="route">${r.shop?shopSummary(r):stop('store','Pickup',r.pickup,'Order #'+r.ticket)+stop('package',loads[r.type].name,r.items,tierLoadLabel(r.load))}${stop('pin','Job site',r.site,r.notes)}${stop('clock','Delivery time',r.when,'')}</div>`
 }
 function reviewItems(r){
- if(r.returnType)return '<h2>'+(r.returnType==='exchange'?'Return &amp; exchange':'Return only')+'</h2>'+route(r);
+ if(r.returnType)return '<h2>'+(r.returnType==='exchange'?'Return &amp; exchange':'Return only')+'</h2>'+route(r)+(r.returnPhoto?.data?'<img class="return-review-photo" src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item">':'');
  if(!r.shop)return '<h2>Review pickup</h2>'+route(r)+(r.returnPhoto?.data?'<img class="return-review-photo" src="'+esc(r.returnPhoto.data)+'" alt="Customer photo of return item">':'');
  const products=r.parts.map(p=>{
   const detail=p.product?(p.product.unit==='each'?'':esc(p.product.unit)+' · ')+dollars(p.product.cost)+' each':'Confirm price in store';
