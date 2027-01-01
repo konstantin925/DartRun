@@ -295,7 +295,20 @@ function brandPicker(name){
  return '<div class="brandOptions" role="group" aria-label="Optional brands"><small>Brand preference <span>· optional</span></small>'+brands.slice(0,4).map(chip).join('')+(brands.length>4?'<button type="button" data-morebrands>More brands</button>':'')+'</div>';
 }
 const indexed=products.map(item=>({item,tokens:words([item.name,item.searchName,item.name==='2 × 4 wood stud'?'8 ft':'',item.searchName?.includes('ScotchBlue')?'blue':'',item.unit,item.sku,item.group,item.sku==='100573633'?'compression':'',quantityName(item)==='Boxes'?'box':''].join(' '))}));
+function listingKey(value){
+ return String(value||'').normalize('NFKC').toLowerCase().replace(/[\u200b-\u200d\ufeff\u00ad]/g,'').replace(/[‐‑‒–—−]/g,'-').replace(/^#+\s*/,'').replace(/\s+/g,' ').trim();
+}
+const exactListings=new Map();
+for(const p of products){
+ const keys=[p.sku,p.searchName];
+ if(p.model)keys.push(p.model,'Milwaukee '+p.model,'Model # '+p.model,p.searchName.replace(/^Milwaukee /,''),p.name);
+ for(const key of new Set(keys.filter(Boolean).map(listingKey))){
+  exactListings.set(key,exactListings.has(key)?null:p);
+ }
+}
 function findProducts(raw,answers={},group=''){
+ const exact=exactListings.get(listingKey(raw));
+ if(exact&&!Object.values(answers).some(Boolean)&&(!group||exact.group===group))return [exact];
  const {pack,style,...attrs}=answers;
  const description=[raw,style,...Object.values(attrs)].filter(Boolean).join(' ');
  const keys=words(description);
@@ -303,6 +316,7 @@ function findProducts(raw,answers={},group=''){
  const screwDimensions=keys.includes('screw')?words(description.replace(/\b\d+\s*(?:lbs?|pounds?|pack|count|pieces?)\b/gi,'')).filter(t=>/^\d/.test(t)):[];
 
  return indexed.filter(({item,tokens})=>{
+  if(item.model&&keys.length===1&&keys[0]==='drill')return false;
   if(keys.includes('drill')&&!keys.includes('star')&&/^star drill/i.test(item.name))return false;
   if(keys.includes('drill')&&!keys.includes('screw')&&tokens.includes('screw'))return false;
   if(keys.includes('roller')&&!keys.includes('cover')&&tokens.includes('cover'))return false;
@@ -318,6 +332,7 @@ function findProducts(raw,answers={},group=''){
 function autoReference(name,spec,items){
  if(!name||spec?.note||!items.length)return;
  const a=spec?.answers||{};
+ if(items.length===1&&!Object.values(a).some(Boolean)&&exactListings.get(listingKey(name))===items[0])return items[0];
  const raw=[name,...Object.values(a)].join(' ');
  const tokens=words(raw.replace(/\b\d+\s*(?:lb|pound)s?\b/gi,'')),item=items[0];
  if(!tokens.includes('screw'))return;
@@ -335,7 +350,7 @@ function basis(item){
 }
 function sources(item){
  const rows=item.sources.map(s=>`<div><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.store)} ↗</a><b>${dollars(s.cost)}</b></div>`).join('');
- return `<details class="sourceList"><summary>${basis(item)} · See prices</summary>${rows}<small>Reference prices before tax · ${priceDate}. Your store choice stays the same.</small></details>`
+ return `<details class="sourceList"><summary>${basis(item)} · See prices</summary>${rows}<small>Reference prices before tax · ${item.priceDate||priceDate}. Your store choice stays the same.</small></details>`
 }
 function lineTotal(p){return p.product.cost*p.qty}
 function pricedLine(p){
