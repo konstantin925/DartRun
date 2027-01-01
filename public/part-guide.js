@@ -89,8 +89,8 @@ function showHint(row){
  const p=readPart(row),button=row.querySelector('.partHelp');
  button.hidden=!p.name;
  if(!p.name)return;
- const info=partGuide(p.name),needed=needsAnswer(row),details=detailText(p.spec);
- const summary=details||(needed?(info.groups.some(g=>g.key==='size'&&g.required)?'What size do you need?':info.groups.find(g=>g.required).title):info.auto?info.title:'Add details');
+ const info=partGuide(p.name),needed=false,details=detailText(p.spec);
+ const summary=details||(needed?(info.groups.some(g=>g.key==='size'&&g.required)?'What size do you need?':info.groups.find(g=>g.required).title):'Add details (optional)');
  button.classList.toggle('incomplete',needed);
  button.classList.toggle('specified',!!details);
  button.innerHTML=`${icon(details?'edit':needed?'help':'plus',18)}<span>${esc(summary)}</span>${details||needed?'<b>'+(details?'Edit':'Choose')+'</b>':''}`;
@@ -103,33 +103,17 @@ function wirePart(row,part){
  button.onclick=()=>detailDialog(row);
  row.append(button);
  showHint(row);
- let pause,asked=false;
- field.addEventListener('input',e=>{
-  clearTimeout(pause);
+ field.addEventListener('input',()=>{
   if(row.product)return;
-  if(row.spec){row.spec=null;asked=false;notify('Item changed. Check its details again.')}
+  if(row.spec){row.spec=null;notify('Item changed. Check its details again.')}
   showHint(row);drawRow(row);
-  if(!field.value.trim()||!partGuide(field.value).auto)asked=false;
-  if(row.estimate||e.isComposing||asked||!partGuide(field.value).auto)return;
-  pause=setTimeout(()=>{
-   if(row.isConnected&&document.activeElement===field&&!modal.open&&shopping()&&partGuide(field.value).auto){
-    asked=true;detailDialog(row)
-   }
-  },1250)
  });
- field.addEventListener('blur',()=>clearTimeout(pause));
  field.addEventListener('keydown',e=>{
-  if(!row.product&&e.key==='Enter'&&!e.isComposing&&field.value.trim()){
-   e.preventDefault();clearTimeout(pause);asked=true;detailDialog(row)
-  }
- })
+  if(e.key==='Enter'&&!e.isComposing&&!row.product){e.preventDefault();row.querySelector('.qty').focus()}
+ });
 }
 function promptMissing(){
- const row=all('.part').find(needsAnswer);
- if(!row)return false;
- row.scrollIntoView({block:'center'});
- detailDialog(row);
- return true
+ return false;
 }
 
 function detailDialog(row){
@@ -204,7 +188,7 @@ function detailDialog(row){
  };
  dialogForm.onsubmit=e=>{
   e.preventDefault();
-  const spec=readAnswers(true);
+  const spec=readAnswers(false);
   if(!spec)return;
   row.spec=detailText(spec)?spec:null;
   $('#parts').dataset.sample='';
@@ -214,3 +198,4 @@ function detailDialog(row){
  dialogForm.onchange();
  modal.scrollTop=0
 }
+
