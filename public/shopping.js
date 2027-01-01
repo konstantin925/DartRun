@@ -6,7 +6,8 @@ function syncReturns(){
  $('#prepaidFields').hidden=active;
  $('#exchangeFields').hidden=$('#bothWays').hidden=!exchange;
  $('#siteTitle').textContent=active?(exchange?'Pickup & replacement delivery':'Pickup at your job site'):'Drop-off';
- $('label[for="supplier"]').textContent=active?'Original store for return':'Pickup store';
+ $('label[for="supplier"]').textContent=active?(exchange?'Store for return and replacement pickup':'Original store for return'):'Pickup store';
+ $('#returnSummary').innerHTML=(exchange?'Exchange item: <b>'+esc(get('correctItem')||'exact item listed above')+'</b> will be collected from the same store and brought to this job site. ':'Return item will be delivered to the store you select. ')+'<a href="#returns">Edit return details</a>.';
  $('#ticket').required=$('#items').required=!active;
  $('#returnRef').required=false;$('#returnItems').required=active;
  $('#correctItem').required=exchange;
