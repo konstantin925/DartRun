@@ -11,3 +11,8 @@
 .inbox-order .order-items{margin:0;padding-left:20px}
 .inbox-order .order-notifications{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
 #message{overflow-wrap:anywhere}
+
+.dispatchIntro{margin:-3px 0 16px;padding:13px 15px;border:1px solid #b9dce3;border-radius:11px;background:#eafcff;color:#12485b;font-size:.94rem;line-height:1.45}
+.inbox-order{scroll-margin-top:12px}
+.inbox-order .order-status{white-space:nowrap}
+.inbox-order .primary.wide{margin-top:4px}
