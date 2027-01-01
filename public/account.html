@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000943"><title>DartRun | Customer Account</title>
 <link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="accounts.css">
-<script defer src="tiers.js"></script><script defer src="account.js?v=recover1"></script>
+<script defer src="tiers.js"></script><script defer src="payments.js?v=pro1"></script><script defer src="account.js?v=pro1"></script>
 </head><body>
 <header><div class="wrap account-head"><a href="/" class="brand" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a><a href="/" class="back-link">New delivery</a></div></header>
 <main class="account-main">
@@ -43,6 +43,12 @@
 <div class="account-title"><div><h2 id="profileName"></h2><p id="profileEmail" class="muted"></p></div><a class="primary" href="/">New delivery</a></div>
 <form id="addressForm" class="account-form"><label for="address">Saved delivery address</label><input id="address" placeholder="Job site or business address" maxlength="150" autocomplete="street-address"><button type="submit" class="secondary">Save address</button></form>
 </div>
+<section class="panel profile-card" style="margin-top:20px;border-top:4px solid #00dce9" aria-labelledby="proHeading">
+<div class="account-title"><div><h2 id="proHeading">DartRun Pro</h2><p><strong>$49.99</strong> / month · Renews monthly</p></div>
+<button type="button" class="primary" id="joinPro">Join Pro</button></div>
+<p class="muted" style="margin-bottom:0">Stripe test checkout. No charges or live membership benefits.</p>
+<div id="proStatus" role="status"></div>
+</section>
 <div class="account-title history-title"><h2>Order history</h2><button type="button" class="text" id="refresh">Refresh</button></div>
 <p class="muted">Authorized test orders placed while signed in.</p>
 <div id="orders" class="account-list"></div>
