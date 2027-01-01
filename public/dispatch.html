@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000943"><title>DartRun Driver Inbox</title>
-<link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="driver.css"><link rel="stylesheet" href="dispatch.css">
-<link rel="stylesheet" href="vendor/leaflet.css"><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="dispatch.js"></script>
+<link rel="icon" href="media/dartrun.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="driver.css"><link rel="stylesheet" href="dispatch.css?v=route1">
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="run-map.css"><script defer src="run-map.js"></script><script defer src="vendor/leaflet.min.js"></script><script defer src="tiers.js"></script><script defer src="dispatch.js?v=route1"></script>
 </head>
 <body class="driverPage">
 <header><div class="driverHead"><div class="driverBrand"><img src="media/dartrun.webp" alt="DartRun"><b>DRIVER</b></div><a href="/">Customer view</a></div></header>
@@ -15,13 +15,12 @@
 <input id="password" type="password" autocomplete="current-password" required minlength="20">
 <button class="primary wide">Open inbox</button>
 </form>
-<p class="dispatchIntro">New order alerts arrive by text and email. Accept a run to open its live map and share your location. Customers see your latest position in their signed-in order history while this page stays open.</p>
+<p class="dispatchIntro">New order alerts arrive by text and email. Accept a run to open its route and share your location. Customers see your latest position in their signed-in order history while this page stays open.</p>
 <p id="message" role="status" class="panel" hidden></p>
 <section id="inbox" hidden><div class="inbox-heading"><h2>Orders <span id="orderCount" class="orderCount" aria-live="polite">0</span></h2><button class="text" id="refresh">Refresh</button></div><div id="orders"></div></section>
 <p class="driverFoot">Payment authorizations are simulated. Do not buy or deliver materials.</p>
-<dialog id="driverMapDialog" class="driver-map-dialog" aria-labelledby="driverMapTitle"><div class="driver-map-head"><div><p class="muted">Live run</p><h2 id="driverMapTitle">Driver map</h2></div><button type="button" id="closeDriverMap" class="text" aria-label="Close map">Close</button></div><p id="driverMapStatus" role="status"></p><p class="driver-map-site"><strong>Job site:</strong> <span id="driverMapSite"></span></p><div id="driverMap" aria-label="Live driver map"></div><p class="muted">Location is shared while the driver inbox stays open. Updates are sent about once a minute.</p></dialog>
+<dialog id="driverMapDialog" class="driver-map-dialog" aria-labelledby="driverMapTitle"><div class="driver-map-head"><div><h2 id="driverMapTitle">Driver map</h2></div><button type="button" id="closeDriverMap" class="text" aria-label="Close map">Close</button></div><div id="driverMap"></div><p class="muted">Keep the inbox open to share GPS about once a minute.</p></dialog>
 </main>
 <script>document.getElementById('closeDriverMap').onclick=()=>document.getElementById('driverMapDialog').close();document.getElementById('driverMapDialog').addEventListener('close',()=>window.dispatchEvent(new Event('dr-map-closed')));</script>
 </body>
 </html>
-

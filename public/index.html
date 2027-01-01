@@ -69,7 +69,7 @@ body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFo
 <nav class="main-nav" aria-label="Main">
 <a href="#start" data-tab="new"><i data-icon="plus"></i>New delivery</a>
 <a href="#runs" data-tab="runs" hidden style="display:none"><i data-icon="package"></i>My runs<span id="count" hidden></span></a>
-<a href="#gps" data-tab="gps"><i data-icon="pin"></i>Track order</a>
+<a href="/account.html?next=tracking" data-tab="gps"><i data-icon="pin"></i>Track order</a>
 </nav>
 <div class="head-actions">
 <a class="accountNav" href="/account.html"><i data-icon="driver"></i><span style="max-width:min(16ch,28vw);overflow:hidden;text-overflow:ellipsis">Account</span></a>
@@ -229,7 +229,7 @@ body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFo
 <footer class="drFooter"><div class="wrap drFootGrid">
 <div><a class="footBrand" href="#start"><img src="media/dartrun.webp" alt="DartRun home"></a><p>Tools and materials from the supply counter to your job site. Serving the Denver metro area.</p></div>
 <div><h3>DartRun</h3><button data-info="about">About us</button><button data-info="area">Service area</button><button data-act="hours">Hours &amp; availability</button><a href="/account.html">My account</a></div>
-<div><h3>Services</h3><button data-service="pickup">Pick up my order</button><button data-service="shop">Shop for me</button><a href="#returns">Returns &amp; exchanges</a><a href="#gps">Track order</a></div>
+<div><h3>Services</h3><button data-service="pickup">Pick up my order</button><button data-service="shop">Shop for me</button><a href="#returns">Returns &amp; exchanges</a><a href="/account.html?next=tracking">Track order</a></div>
 <div><h3>Support</h3><button data-learn="runSteps">How it works</button><button data-learn="saveRun">Savings calculator</button><button data-learn="runFAQ">FAQs</button><button data-act="sizes">Delivery tiers</button><button data-info="payment">Payment help</button><button data-info="access">Account help</button></div>
 <div><h3>Policies</h3><button data-info="guarantee">DartRun Guarantee</button><button data-info="returns">Return policy</button><button data-info="privacy">Privacy &amp; storage</button><button data-info="loads">Delivery limits</button></div>
 </div></footer>
@@ -237,4 +237,3 @@ body:has(#details:not([hidden])) .drFooter,body:has(#review:not([hidden])) .drFo
 <div id="toast" role="status" hidden></div>
 <noscript>Turn on JavaScript to try a DartRun delivery.</noscript>
 </body></html>
-
