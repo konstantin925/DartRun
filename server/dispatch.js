@@ -135,7 +135,7 @@ export async function handleStripeWebhook(req,env=process.env,f=fetch){
   const current=await response.json();
   if(current.livemode!==false||current.id!==pi.id||current.amount!==pi.amount||current.metadata?.owner!==m.owner||current.currency!=='usd'||current.capture_method!=='manual')throw fail('Authorization mismatch.',409);
   if(current.status==='canceled'||current.status==='succeeded'){
-   await patch(env,f,row.id,'&or=(payment_intent.is.null,payment_intent.eq.'+pi.id+')',{payment_intent:pi.id,payment_state:current.status==='canceled'?'canceled':'captured'});
+   await patch(env,f,row.id,'&or=(payment_intent.is.null,payment_intent.eq.'+pi.id+')',{payment_intent:pi.id,driver_lat:null,driver_lng:null,driver_accuracy_m:null,driver_location_at:null,payment_state:current.status==='canceled'?'canceled':'captured'});
    return reply({received:true});
   }
   if(current.status!=='requires_capture'||current.amount_capturable!==pi.amount)return reply({ignored:true});
@@ -166,14 +166,19 @@ export async function handleDispatch(req,env=process.env,f=fetch){
   if(b?.act==='location'&&idOK(b.id)){
    const lat=Number(b.lat),lng=Number(b.lng),accuracy=Number(b.accuracy);
    if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||!Number.isFinite(accuracy)||accuracy<0||accuracy>5000)throw fail('Invalid location update.');
-   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=not.is.null&driver_status=neq.delivered',{driver_lat:lat,driver_lng:lng,driver_accuracy_m:accuracy,driver_location_at:new Date().toISOString(),driver_status:'enroute'});
+   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=not.is.null&driver_status=neq.delivered',{driver_lat:lat,driver_lng:lng,driver_accuracy_m:accuracy,driver_location_at:new Date().toISOString()});
    if(!updated.length)throw fail('This run is no longer active.',409);
    return reply({updated:true,at:updated[0].driver_location_at});
   }
-  if(b?.act==='delivered'&&idOK(b.id)){
-   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=not.is.null&driver_status=neq.delivered',{driver_status:'delivered'});
-   if(!updated.length)throw fail('This run is no longer active.',409);
-   return reply({delivered:true});
+  if(b?.act==='advance'&&idOK(b.id)&&Number.isInteger(b.stage)&&b.stage>=2&&b.stage<=5){
+   const fields=['accepted_at','store_departure_at','store_arrival_at','site_departure_at','completed_at'];
+   const i=b.stage-1;
+   const condition='&payment_state=eq.authorized&driver_status=neq.delivered&accepted_at=not.is.null&'+fields[i-1]+'=not.is.null&'+fields[i]+'=is.null';
+   const changes={[fields[i]]:new Date().toISOString(),driver_status:i===4?'delivered':i===3?'enroute':'accepted'};
+   if(i===4)Object.assign(changes,{driver_lat:null,driver_lng:null,driver_accuracy_m:null,driver_location_at:null});
+   const [order]=await patch(env,f,b.id,condition,changes);
+   if(!order)throw fail('Run changed. Reopen the ticket for the latest stage.',409);
+   return reply({order});
   }
   throw fail('Unknown action.');
  }catch(e){return reply({error:e.status?e.message:'Driver inbox unavailable.'},e.status||503)}
