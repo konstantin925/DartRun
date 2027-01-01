@@ -1,6 +1,6 @@
 'use strict';
 let gpsPage=null;
-const mapSlot=id=>'dart-gps-'+(id||'standalone');
+const mapSlot=id=>'dart-gps-v2-'+(runOwner||'guest')+'-'+(id||'standalone');
 const gpsMemory=new Map();
 function gpsLink(id){
  let link=gpsMemory.get(mapSlot(id));
@@ -24,7 +24,7 @@ function resumeRun(r){
  if(!r?.gpsHold)return;
  if(r.demoStart&&!issue(r))r.demoStart+=Date.now()-r.gpsHold;
  delete r.gpsHold;
- try{localStorage.setItem(storage,JSON.stringify(runs))}catch{}
+ try{if(runOwner)localStorage.setItem(storage,JSON.stringify(runs))}catch{}
 }
 function endForRun(id){
  const link=gpsLink(id);setGpsLink(id,null);
