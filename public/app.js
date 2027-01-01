@@ -5,12 +5,37 @@ const loads=deliveryTiers;
 const modal=$('#modal'),form=$('#order');
 const get=id=>$('#'+id).value.trim();
 const picture=i=>'<span aria-hidden="true" class="loadArt load'+i+'"></span>';
-const storage='relayrun-v1';
-function read(){try{const result=JSON.parse(localStorage.getItem(storage));return Array.isArray(result)?result:[]}catch{return []}}
+let runOwner=null,runReady=false,storage='relayrun-guest';
+const runsNav=$('[data-tab="runs"]');
+runsNav.hidden=true;
+runsNav.style.display='none';
+function lockRuns(){
+ runsNav.hidden=true;runsNav.style.display='none';
+ $('#board').hidden=true;$('#board').replaceChildren();
+ $('#recent').replaceChildren();modal.close();
+}
+let runCheck=0;
+async function checkRunOwner(){
+ const seq=++runCheck;
+ let id=null;
+ try{id=await paymentCustomer()}catch{}
+ if(seq!==runCheck)return;
+ if(runReady&&id!==runOwner){lockRuns();location.reload();return}
+ const first=!runReady;
+ runReady=true;runOwner=id;
+ if(first){storage=id?'relayrun-v2-'+id:'relayrun-guest';runs=read()}
+ runsNav.hidden=!id;runsNav.style.display=id?'':'none';
+ updateCount();
+ if(first){
+  if(!id&&location.hash==='#runs'&&/[?&]stripe_(session|cancel)=/.test(location.search))history.replaceState(null,'',location.pathname+location.search+'#start');
+  render();stripeReturn();
+ }
+}
+function read(){if(!runOwner)return [];try{const result=JSON.parse(localStorage.getItem(storage));return Array.isArray(result)?result:[]}catch{return []}}
 let runs=read(),type=0,chosenType=0,screen='',filter='all',timer;
 function notify(msg){let box=$('#toast');box.hidden=false;box.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,2900)}
 function save(msg){
- try{localStorage.setItem(storage,JSON.stringify(runs));notify(msg)}catch{notify('Saved until you reload. Browser storage is off.')}
+ try{if(runOwner)localStorage.setItem(storage,JSON.stringify(runs));notify(msg)}catch{notify('Saved until you reload. Browser storage is off.')}
  updateCount()
 }
 function updateCount(){let n=runs.filter(r=>r.stage<3).length;$('#count').textContent=n;$('#count').hidden=!n}
@@ -218,6 +243,10 @@ function go(p,replace=false){
  render()
 }
 function render(){
+ if(!runReady)return;
+ if(!runOwner&&/^#(runs|dispatch|gps-\d+)$/.test(location.hash)){
+  lockRuns();location.replace('/account.html?next=runs');return;
+ }
  modal.close();
  const last=screen;
  screen=location.hash.slice(1);
@@ -259,7 +288,7 @@ function updateDemo(){
   if(time)time.textContent=remaining(r)
  }
  if(!changed)return;
- try{localStorage.setItem(storage,JSON.stringify(runs))}catch{}
+ try{if(runOwner)localStorage.setItem(storage,JSON.stringify(runs))}catch{}
  updateCount();
  if(!isBoard())return;
  const open=all('.run details').map(el=>[el.closest('article').id,el.classList.contains('shopProgress')?'details.shopProgress':'details:not(.shopProgress)',el.open]);
@@ -269,6 +298,7 @@ function updateDemo(){
  if(card&&act)$('#'+card+' [data-act="'+act+'"]')?.focus({preventScroll:true})
 }
 function showBoard(){
+ if(!runOwner)return;
  const dispatch=screen==='dispatch';
  const filtered=runs.filter(r=>filter==='all'||(filter==='open'?r.stage<3:r.stage>=3));
  const tabs=[['all','All'],['open','Active'],['past','Past']];
@@ -364,6 +394,11 @@ document.addEventListener('click',ev=>{
  case 'next':if(screen==='dispatch'&&r.stage<3)advance(r,r.stage+1);break
  }
 });
-setParts();setMode(mode);render();updateDemo();setInterval(updateDemo,1000);
+setParts();setMode(mode);checkRunOwner();updateDemo();setInterval(updateDemo,1000);
 
-$('#stripeTests').onclick=e=>{e.preventDefault();showStripeTests()};stripeReturn();
+$('#stripeTests').onclick=e=>{e.preventDefault();showStripeTests()};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.addEventListener('pagehide',lockRuns);
+window.addEventListener('storage',e=>{if(e.key==='dartrun-auth-change')checkRunOwner()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRunOwner()});
+setInterval(()=>{if(!document.hidden&&isBoard())checkRunOwner()},60000);
