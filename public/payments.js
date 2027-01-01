@@ -16,7 +16,7 @@ async function customerIdentity(){
  if(!r.ok)throw Error(j.error||'Please sign in again.');
  return j.customer||null;
 }
-function stripeOrder(r){return {type:r.type,load:r.load,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{returnType:r.returnType,correctItem:r.correctItem,exchangeRef:r.exchangeRef,pickup:r.pickup,site:r.site,notes:r.notes,contactName:r.contactName,contactPhone:r.contactPhone,contactEmail:r.contactEmail,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,...(r.returnPhoto?{returnPhoto:r.returnPhoto}:{}),parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
+function stripeOrder(r){return {type:r.type,load:r.load,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{returnType:r.returnType,correctItem:r.correctItem,exchangeRef:r.exchangeRef,pickup:r.pickup,site:r.site,notes:r.notes,instructions:r.instructions,contactName:r.contactName,contactPhone:r.contactPhone,contactEmail:r.contactEmail,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,...(r.returnPhoto?{returnPhoto:r.returnPhoto}:{}),parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
 async function startStripe(kind,order,confirmedTotal,button,expectedAccount=null){
  button.disabled=true;
  try{
