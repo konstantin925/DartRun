@@ -49,7 +49,7 @@ export function dispatchDetails(order,q){
  return {...extra,type:q.tier,load:q.load,shop:order.shop,asap:order.asap,pickup:clean(d.pickup,150,true),site:clean(d.site,150,true),notes:clean(d.notes,130),when:clean(d.when,100,true),
   deliverBy:Number.isSafeInteger(d.deliverBy)&&d.deliverBy>0?d.deliverBy:null,
   ticket:order.shop?'':clean(d.ticket,40,true),items:order.shop?'':clean(d.items,190,true),
-  parts:order.shop?order.parts.map((p,i)=>({sku:p.sku,qty:p.qty,name:clean(d.parts?.[i]?.name,240,true)})):[]};
+  parts:order.shop?order.parts.map((p,i)=>({sku:p.sku,qty:p.qty,...(p.sku?{}:{unitEstimate:p.unitEstimate}),name:clean(d.parts?.[i]?.name,240,true)})):[]};
 }
 async function db(env,fetcher,query,method='GET',body,prefer){
  const {url,key}=dbConfig(env);
@@ -92,7 +92,73 @@ async function notifyChannel(env,f,row,channel){
  let succes=false;
  try{
   if(channel==='email'){
-   const list=d.shop?d.parts.map(p=>p.qty+' x '+p.name+' (SKU '+p.sku+')').join('\n'):d.returnType?'Collect from job site and return: '+d.items+(d.correctItem?'\nBring back to same site: '+d.correctItem+(d.exchangeRef?' (prepaid)':' (even exchange)'):''):d.items;
+   const list=d.shop?d.parts.map(p=>p.qty+' x '+p.name+(p.sku?' (SKU '+p.sku+')':p.unitEstimate?' (customer estimate ).join('\n'):d.returnType?'Collect from job site and return: '+d.items+(d.correctItem?'\nBring back to same site: '+d.correctItem+(d.exchangeRef?' (prepaid)':' (even exchange)'):''):d.items;
+   const text='TEST ORDER '+ref+'\n'+(d.returnType==='exchange'?'Return and exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+(d.load.weightLb==null?'weight unknown':d.load.weightLb+' lb')+', '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
+   const response=await f('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'dartrun-test-'+row.id},body:JSON.stringify({from:env.DARTRUN_FROM_EMAIL,to:[env.DARTRUN_DRIVER_EMAIL],subject:'DartRun TEST order #'+ref,text}),signal:AbortSignal.timeout(8000)});
+   succes=response.ok;
+  }else{
+   const sid=env.TWILIO_ACCOUNT_SID;
+   const response=await f('https://api.twilio.com/2010-04-01/Accounts/'+encodeURIComponent(sid)+'/Messages.json',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(sid+':'+env.TWILIO_AUTH_TOKEN).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:env.DARTRUN_DRIVER_PHONE,From:env.TWILIO_FROM_NUMBER,Body:'DartRun TEST order #'+ref+'. Card authorized. Open '+link+' to review. No real delivery.'}),signal:AbortSignal.timeout(8000)});
+   succes=response.ok;
+  }
+ }catch{/* Unknown delivery result: do not blindly retry an SMS. */}
+ await patch(env,f,row.id,'&'+key+'=eq.sending',{[key]:succes?'queued':'failed'});
+}
+export async function handleStripeWebhook(req,env=process.env,f=fetch){
+ try{
+  if(req.method!=='POST')return reply({error:'Use POST.'},405);
+  if(!dispatchEnabled(env))return reply({disabled:true});
+  ready(env);
+  const raw=await req.text();
+  if(raw.length>1000000||!verifyStripeSignature(raw,req.headers.get('stripe-signature'),env.STRIPE_WEBHOOK_SECRET))return reply({error:'Invalid Stripe signature.'},400);
+  let event;try{event=JSON.parse(raw)}catch{return reply({error:'Invalid event.'},400)}
+  if(event.livemode!==false||!['payment_intent.amount_capturable_updated','payment_intent.canceled','payment_intent.succeeded'].includes(event.type))return reply({ignored:true});
+  const pi=event.data?.object,m=pi?.metadata;
+  if(pi?.livemode!==false||m?.purpose!=='dartrun-test-v1'||m.kind!=='order'||m.dispatch!=='1'||!idOK(m.owner)||!intentOK(pi.id))return reply({ignored:true});
+  const row=await one(env,f,m.owner);
+  if(!row)throw fail('Order not found yet.',503);
+  if(pi.currency!=='usd'||pi.capture_method!=='manual'||pi.amount!==row.service+row.material_limit||Number(m.service)!==row.service||Number(m.limit)!==row.material_limit||row.payment_intent&&row.payment_intent!==pi.id)return reply({error:'Authorization mismatch.'},409);
+  // Retrieve current sandbox state so late or out-of-order events cannot revive canceled orders.
+  const key=env.STRIPE_SECRET_KEY||env.Secert_key;
+  if(!/^sk_test_[A-Za-z0-9]+$/.test(key||''))throw fail('Stripe test mode required.',503);
+  const response=await f('https://api.stripe.com/v1/payment_intents/'+pi.id,{headers:{Authorization:'Bearer '+key,'Stripe-Version':'2025-09-30.clover'},signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw fail('Could not verify authorization.',503);
+  const current=await response.json();
+  if(current.livemode!==false||current.id!==pi.id||current.amount!==pi.amount||current.metadata?.owner!==m.owner||current.currency!=='usd'||current.capture_method!=='manual')throw fail('Authorization mismatch.',409);
+  if(current.status==='canceled'||current.status==='succeeded'){
+   await patch(env,f,row.id,'&or=(payment_intent.is.null,payment_intent.eq.'+pi.id+')',{payment_intent:pi.id,payment_state:current.status==='canceled'?'canceled':'captured'});
+   return reply({received:true});
+  }
+  if(current.status!=='requires_capture'||current.amount_capturable!==pi.amount)return reply({ignored:true});
+  await patch(env,f,row.id,'&payment_state=eq.pending',{payment_intent:pi.id,payment_state:'authorized'});
+  // Test orders only. Email and SMS are genuine notifications, never purchases.
+  await Promise.all([notifyChannel(env,f,row,'email'),notifyChannel(env,f,row,'sms')]);
+  return reply({received:true});
+ }catch(e){return reply({error:e.status?e.message:'Test dispatch service unavailable.'},e.status||503)}
+}
+export async function handleDispatch(req,env=process.env,f=fetch){
+ try{
+  if(req.method!=='POST')return reply({error:'Use POST.'},405);
+  if(!dispatchEnabled(env))throw fail('Test dispatch is not enabled yet.',503);
+  ready(env);
+  if(req.headers.get('origin')!==site(env)||req.headers.get('content-type')?.split(';')[0]!=='application/json')throw fail('Open the DartRun driver inbox directly.',403);
+  if(!equal(req.headers.get('authorization'),'Bearer '+env.DARTRUN_DRIVER_PASSWORD))throw fail('Incorrect driver password.',403);
+  const raw=await req.text();if(raw.length>2000)throw fail('Invalid request.',413);
+  let b;try{b=JSON.parse(raw)}catch{throw fail('Invalid request.')}
+  if(b?.act==='list'){
+   const rows=await db(env,f,'payment_state=neq.pending&order=created_at.desc&limit=100');
+   return reply({orders:rows});
+  }
+  if(b?.act==='accept'&&idOK(b.id)){
+   const updated=await patch(env,f,b.id,'&payment_state=eq.authorized&accepted_at=is.null',{accepted_at:new Date().toISOString()});
+   if(!updated.length)throw fail('Order already accepted or no longer authorized.',409);
+   return reply({accepted:true});
+  }
+  throw fail('Unknown action.');
+ }catch(e){return reply({error:e.status?e.message:'Driver inbox unavailable.'},e.status||503)}
+}
+
++(p.unitEstimate/100).toFixed(2)+' each)':'')).join('\n'):d.returnType?'Collect from job site and return: '+d.items+(d.correctItem?'\nBring back to same site: '+d.correctItem+(d.exchangeRef?' (prepaid)':' (even exchange)'):''):d.items;
    const text='TEST ORDER '+ref+'\n'+(d.returnType==='exchange'?'Return and exchange':d.returnType?'Return only':d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+(d.load.weightLb==null?'weight unknown':d.load.weightLb+' lb')+', '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
    const response=await f('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'dartrun-test-'+row.id},body:JSON.stringify({from:env.DARTRUN_FROM_EMAIL,to:[env.DARTRUN_DRIVER_EMAIL],subject:'DartRun TEST order #'+ref,text}),signal:AbortSignal.timeout(8000)});
    succes=response.ok;
