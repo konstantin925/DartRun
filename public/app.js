@@ -163,7 +163,7 @@ function repeat(r){
   $('#supplier').value=opt?r.pickup:'other';if(!opt)$('#other').value=r.pickup;
   if(r.returnType){$('#returnType').value=r.returnType;$('#returnItems').value=r.items;$('#correctItem').value=r.correctItem||'';$('#exchangeRef').value=r.exchangeRef||''}else $('#items').value=r.items
  }
- $('#site').value=r.site;$('#notes').value=r.notes||'';
+ $('#site').value=r.site;$('#notes').value=r.notes||'';$('#instructions').value=r.instructions||'';
  if(r.when==='ASAP')setTiming('ASAP');
  else if(r.deliverBy>Date.now())setTiming('time',r.deliverBy);
  if(r.returnType){$('#returnRef').value=r.ticket||'';$('#exchangeRef').value=r.exchangeRef||''}
@@ -217,14 +217,15 @@ form.onsubmit=beginCheckout;
 function draft(){
  const source=shopping()?shoppingData():{pickup:get('supplier')==='other'?get('other'):get('supplier'),...(returning()?{returnType:get('returnType'),ticket:get('returnRef'),items:get('returnItems'),...(get('returnType')==='exchange'?{correctItem:get('correctItem'),exchangeRef:get('exchangeRef')}:{})}:{ticket:get('ticket'),items:get('items')})};
  const {load}=refreshTier();
- return {type,returnType:returning()?get('returnType'):undefined,correctItem:returning()?get('correctItem'):'',exchangeRef:returning()?get('exchangeRef'):'',load,...source,site:get('site'),notes:get('notes'),contactName:get('contactName'),contactPhone:get('contactPhone'),contactEmail:get('contactEmail'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
+ return {type,returnType:returning()?get('returnType'):undefined,correctItem:returning()?get('correctItem'):'',exchangeRef:returning()?get('exchangeRef'):'',load,...source,site:get('site'),notes:get('notes'),instructions:get('instructions'),contactName:get('contactName'),contactPhone:get('contactPhone'),contactEmail:get('contactEmail'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
 }
 function stop(symbol,label,headline,sub){
  return `<div class="line"><i class="bubble">${icon(symbol)}</i><div><small>${label}</small><strong>${esc(headline)}</strong>${sub?'<span class="muted">'+esc(sub)+'</span>':''}</div></div>`
 }
 function route(r){
- if(r.returnType)return '<div class="route">'+stop('pin','Collect from job site',r.site,r.notes)+stop('package','Return these items',r.items,'Receipt / RMA: '+r.ticket)+stop('store','Return to',r.pickup,'Subject to store approval')+(r.returnType==='exchange'?stop('returns','Bring back to the same job site',r.correctItem,r.exchangeRef?'Prepaid pickup #'+r.exchangeRef:'Even exchange'):'')+stop('clock','Requested time',r.when,'One delivery fee')+'</div>';
- return `<div class="route">${r.shop?shopSummary(r):stop('store','Pickup',r.pickup,'Order #'+r.ticket)+stop('package',loads[r.type].name,r.items,tierLoadLabel(r.load))}${stop('pin','Job site',r.site,r.notes)}${stop('clock','Delivery time',r.when,'')}</div>`
+ const instructionStop=r.instructions?stop('info','Extra instructions',r.instructions,''):'';
+ if(r.returnType)return '<div class="route">'+stop('pin','Collect from job site',r.site,r.notes)+instructionStop+stop('package','Return these items',r.items,'Receipt / RMA: '+r.ticket)+stop('store','Return to',r.pickup,'Subject to store approval')+(r.returnType==='exchange'?stop('returns','Bring back to the same job site',r.correctItem,r.exchangeRef?'Prepaid pickup #'+r.exchangeRef:'Even exchange'):'')+stop('clock','Requested time',r.when,'One delivery fee')+'</div>';
+ return `<div class="route">${r.shop?shopSummary(r):stop('store','Pickup',r.pickup,'Order #'+r.ticket)+stop('package',loads[r.type].name,r.items,tierLoadLabel(r.load))}${stop('pin','Job site',r.site,r.notes)}${instructionStop}${stop('clock','Delivery time',r.when,'')}</div>`
 }
 function contactTicket(r){return '<p class="rule"><b>Customer contact</b><br>'+esc(r.contactName)+' · '+esc(r.contactPhone)+(r.contactEmail?' · '+esc(r.contactEmail):'')+'</p>'}
 function reviewItems(r){
@@ -235,7 +236,7 @@ function reviewItems(r){
   return `<li><b class="lineQty">${p.qty} ×</b><div><strong>${esc(partDescription(p))}</strong><small>${detail}</small></div><b class="lineAmount">${p.product?dollars(lineTotal(p)):'Pending'}</b></li>`
  }).join('');
  return `<h2>Shop for me</h2><ul class="reviewItems">${products}</ul>${contactTicket(r)}
- <div class="route">${stop('store','Shop at',r.pickup,'')+stop('pin','Deliver to',r.site,r.notes)+stop('clock','Delivery time',r.when,loads[r.type].name+' · '+tierLoadLabel(r.load))}</div>`
+ <div class="route">${stop('store','Shop at',r.pickup,'')+stop('pin','Deliver to',r.site,r.notes)+(r.instructions?stop('info','Extra instructions',r.instructions,''):'')+stop('clock','Delivery time',r.when,loads[r.type].name+' · '+tierLoadLabel(r.load))}</div>`
 }
 function paymentRecord(r){
  const {due,unknown}=paymentInfo(r);
