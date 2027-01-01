@@ -10,6 +10,7 @@
     "test:payments": "node scripts/test-payments.mjs",
     "test:dispatch": "node scripts/test-dispatch.mjs",
     "test:accounts": "node scripts/test-accounts.mjs",
-    "test:tiers": "node scripts/test-tiers.mjs"
+    "test:tiers": "node scripts/test-tiers.mjs",
+    "test:stores": "node scripts/test-stores.mjs"
   }
 }

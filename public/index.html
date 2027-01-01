@@ -9,7 +9,7 @@
 <link rel="preload" href="media/BarlowCondensed_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gps.css">
 <script src="vendor/leaflet.min.js" defer></script><script src="gps.js" defer></script>
-<script src="art.js" defer></script><script src="tiers.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script><script src="header.js" defer></script></head>
+<script src="art.js" defer></script><script src="tiers.js" defer></script><script src="trade-guide.js" defer></script><script src="part-guide.js" defer></script><script src="products.js" defer></script><script src="pricing.js" defer></script><script src="tracking.js" defer></script><script src="shopping.js" defer></script><script src="assign.js" defer></script><script src="timing.js" defer></script><script src="payments.js" defer></script><script src="app.js" defer></script><script src="header.js" defer></script><script src="stores.js" defer></script><link rel="stylesheet" href="stores.css"></head>
 <body>
 <header><div class="wrap head">
 <a class="brand" href="#start" aria-label="DartRun home"><img src="media/dartrun.webp" alt="DartRun"></a>
@@ -64,9 +64,19 @@
 <form id="order" class="columns" autocomplete="off" novalidate>
 <div class="panel fields">
 <div class="between serviceTop"><div class="stop"><i id="modeIcon" data-icon="store"></i><h2 id="modeTitle">Pick up my order</h2></div><a class="text" href="#start">Change</a></div>
+<section class="store-finder" aria-labelledby="storeFinderTitle">
+<h3 id="storeFinderTitle">Find a nearby store</h3>
+<p>Hardware stores, building materials and trade suppliers near your job site.</p>
+<div class="store-origin"><button type="button" id="storeGPS" class="store-locate"><i data-icon="pin"></i>Use my location</button><span>or</span><div class="store-zip"><label for="storeZip" class="store-sr">ZIP code</label><input id="storeZip" inputmode="numeric" maxlength="5" placeholder="ZIP code" autocomplete="postal-code"><button type="button" id="storeZipSearch">Find</button></div></div>
+<label for="storeRadius">Search radius</label>
+<select id="storeRadius"><option value="3">3 miles</option><option value="5" selected>5 miles</option><option value="10">10 miles</option><option value="15">15 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select>
+<p id="storeStatus" role="status" aria-live="polite">Use your location or enter the job site ZIP code to find stores.</p>
+<div id="storeResults" class="store-results" hidden></div>
+<p id="storeCredit" class="store-credit" hidden>Store data by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Distances are approximate straight-line miles; verify stock and hours with the store.</p>
+</section>
 <div id="pickupFields">
-<label for="supplier">Supply house</label>
-<select id="supplier" required><option value="">Choose a store</option><option>Rexel Denver · 425 Quivas St</option><option>Graybar Denver · 480 E 55th Ave</option><option>Rexel DC · 11175 E 55th Ave</option><option value="other">Other store</option></select>
+<label for="supplier">Pickup store</label>
+<select id="supplier" required><option value="">Choose a nearby store or enter it manually</option><option value="other">Selected or manually entered store</option></select>
 <div id="extra" hidden><label for="other">Store name and address</label><input id="other" placeholder="Store, street and city" maxlength="150"></div>
 <div class="orderLabel"><label for="ticket">Order number</label><button type="button" class="inlineHelp" aria-label="Where is the order number?" data-act="ticket"><i data-icon="help"></i></button></div>
 <input id="ticket" maxlength="40" required placeholder="On the receipt or order email">
@@ -75,7 +85,7 @@
 <div id="shopFields" hidden>
 <p class="rule">Only buy the quantities listed. No extra packs or substitutes.</p>
 <label for="shopStore">Hardware store</label>
-<select id="shopStore"><option value="any">Any hardware store nearby</option><option value="specific">Choose a specific store</option></select>
+<select id="shopStore"><option value="any">Any hardware store nearby (driver chooses)</option><option value="specific">Choose or enter a specific store</option></select>
 <small id="storeRule">Estimates work with any store.</small><div id="shopBranch" hidden><label for="branch">Store name and location</label><input id="branch" placeholder="Store name and street or city" maxlength="150"></div>
 <div class="listTitle"><h3>Shopping list</h3><small>Type an item and size to see prices.</small></div>
 <div id="parts"></div>

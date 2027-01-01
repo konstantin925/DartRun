@@ -88,7 +88,7 @@ function loadBlock(i,valid,capacity){
  return `<div class="between"><h2>${loads[i].name}</h2><small class="tier-auto-label">${capacity?'Capacity check':valid?'Auto-calculated':'Estimated tier'}</small></div>`
 }
 function resetDraft(){
- clearErrors();form.reset();setTiming();setParts();$('#items').dataset.sample='';$('#parts').dataset.sample='';
+ clearErrors();form.reset();if(typeof resetStoreFinder==='function')resetStoreFinder();setTiming();setParts();$('#items').dataset.sample='';$('#parts').dataset.sample='';
 }
 function fill(){
  resetDraft();$('#details .sample').hidden=true;
@@ -97,7 +97,7 @@ function fill(){
   setParts(shopExamples[type]);$('#parts').dataset.sample='yes';
   $('#pm').checked=false
  }else{
-  $('#supplier').selectedIndex=1;$('#items').dataset.sample='yes';
+  $('#supplier').value='other';$('#other').value='Rexel Denver · 425 Quivas St';$('#items').dataset.sample='yes';
   $('#ticket').value='WC-1048';$('#items').value=loads[type].items;
  }
  $('#site').value='1550 Market St, Denver, CO';$('#notes').value='Meet at the north gate';
