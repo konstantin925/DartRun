@@ -4,7 +4,7 @@ import {handlePayments,quote} from '../server/payments.js';
 import {handleDispatch,handleStripeWebhook,verifyStripeSignature} from '../server/dispatch.js';
 const origin='https://dart.example',token='a'.repeat(64),id=createHash('sha256').update(token).digest('hex'),pi='pi_1234567890';
 const env={DARTRUN_DISPATCH:'1',DARTRUN_SITE_URL:origin,STRIPE_SECRET_KEY:'sk_test_mock',STRIPE_WEBHOOK_SECRET:'whsec_mock',SUPABASE_URL:'https://example.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_mock',DARTRUN_DRIVER_PASSWORD:'example-password-never-use',RESEND_API_KEY:'mock',DARTRUN_DRIVER_EMAIL:'driver@example.invalid',DARTRUN_FROM_EMAIL:'DartRun <test@example.invalid>',TWILIO_ACCOUNT_SID:'ACmock',TWILIO_AUTH_TOKEN:'mock',TWILIO_FROM_NUMBER:'+15555550100',DARTRUN_DRIVER_PHONE:'+15555550101'};
-const order={type:0,shop:true,asap:true,parts:[{sku:'196197',qty:2}],details:{pickup:'Any hardware store nearby',site:'Sample site',notes:'Test only',when:'ASAP',parts:[{name:'Sample part'}]}};
+const order={type:0,load:{count:2,weightLb:10,handling:'standard'},shop:true,asap:true,parts:[{sku:'196197',qty:2}],details:{pickup:'Any hardware store nearby',site:'Sample site',notes:'Test only',when:'ASAP',parts:[{name:'Sample part'}]}};
 const q=quote(order);
 let row,meta,mail=0,sms=0,piState='requires_capture',checkout=0,failSms=false;
 const fake=async(url,opts={})=>{
@@ -68,3 +68,4 @@ assert.equal(row.payment_state,'canceled');await signed(event,200);assert.equal(
 row.payment_state='pending';row.payment_intent=null;row.sms_state='pending';row.email_state='pending';row.accepted_at=null;piState='requires_capture';failSms=true;
 await signed(event,200);assert.equal(row.sms_state,'failed');await signed(event,200);assert.equal(sms,2);
 console.log('Dispatch mock tests passed: signed sandbox authorization, no prepayment or Pro alerts, private inbox, duplicate prevention, payment cancellation, provider failure.');
+

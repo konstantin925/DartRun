@@ -7,7 +7,7 @@ const get=id=>$('#'+id).value.trim();
 const picture=i=>'<span aria-hidden="true" class="loadArt load'+i+'"></span>';
 const storage='relayrun-v1';
 function read(){try{const result=JSON.parse(localStorage.getItem(storage));return Array.isArray(result)?result:[]}catch{return []}}
-let runs=read(),type=0,screen='',filter='all',timer;
+let runs=read(),type=0,chosenType=0,screen='',filter='all',timer;
 function notify(msg){let box=$('#toast');box.hidden=false;box.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,2900)}
 function save(msg){
  try{localStorage.setItem(storage,JSON.stringify(runs));notify(msg)}catch{notify('Saved until you reload. Browser storage is off.')}
@@ -16,12 +16,7 @@ function save(msg){
 function updateCount(){let n=runs.filter(r=>r.stage<3).length;$('#count').textContent=n;$('#count').hidden=!n}
 window.addEventListener('storage',ev=>{if(ev.key===storage){runs=read();updateCount();if(isBoard())showBoard()}});
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-const tierCardCopy=[
- {type:'Single or small items',examples:'Connectors, screws, fittings, switches'},
- {type:'Multiple items',examples:'Several boxes, light fixtures, supply orders'},
- {type:'Bulky or oversized items',examples:'Large cartons, equipment, conduit bundles'}
-];
-$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, ${['lower','medium','higher'][i]} delivery price tier"><span class="tier-heading"><span class="name">${l.name}</span>${picture(i)}</span><span class="choiceText"><span class="tier-kind">${tierCardCopy[i].type}</span><span class="tier-examples">${tierCardCopy[i].examples}</span></span><span class="tier-price-row"><span class="tier-price" aria-hidden="true">${'&#36;'.repeat(i+1)}</span><span class="tier-select">Select <span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
+$('#choices').innerHTML=loads.map((l,i)=>`<button type="button" class="choice" data-act="choose" data-type="${i}" aria-label="Select ${l.name.toLowerCase()}, ${l.example}, ${['lower','medium','higher'][i]} delivery price tier"><span class="tier-heading"><span class="name">${l.name}</span>${picture(i)}</span><span class="choiceText"><span class="tier-kind">${l.example}</span><span class="tier-examples">${l.examples}</span></span><span class="tier-price-row"><span class="tier-price" aria-hidden="true">${'&#36;'.repeat(i+1)}</span><span class="tier-select">Select <span class="motion-arrow" aria-hidden="true"></span></span></span></button>`).join('');
 function popup(title,content){
  modal.innerHTML=`<div class="between"><h2 id="dlgTitle">${title}</h2><button class="square" data-act="close" aria-label="Close">${icon('x')}</button></div>${content}`;
  if(!modal.open)modal.showModal()
@@ -29,7 +24,7 @@ function popup(title,content){
 modal.addEventListener('click',ev=>{if(ev.target===modal){const b=modal.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)modal.close()}});
 function help(){popup('How DartRun works',`<ol><li><b>Pick up my order.</b> Already ordered? Have the store hold it for a driver and give us the order number.</li><li><b>Shop for me.</b> Choose any nearby store or name one. Enter the item, size and quantity. We average matching prices per box, pack or piece. A single price is labeled. The receipt determines the materials cost.</li><li><b>Checkout.</b> Review your items and delivery fee, then tap Pay to try the demo. You can also request project manager approval.</li><li><b>Track your run.</b> My runs shows when your order is on the way and when it arrives. Follow the shopping list in My runs. Use Demo dispatch to flag unavailable items. Shopping pauses until the exact item is found. The demo takes one minute after approval, plus any pauses.</li></ol>
 <p class="muted">This is a Denver demo. ${staticPilot?'Tracking is simulated. You can see your own location and set a job pin.':'Driver runs share order details with the assigned driver. Other orders stay in this browser. Optional GPS sharing sends your phone’s latest position to the paired map.'} No payments, deliveries or messages go out.</p><button class="primary wide" data-act="close">Got it</button>`)}
-function sizes(){popup('Which DartRun tier fits?',loads.map((l,i)=>`<button class="sizeOption" data-act="choose" data-type="${i}">${picture(i)}<span><b>${l.name}</b><small>${l.tip}</small></span></button>`).join(''))}
+function sizes(){popup('Which DartRun tier fits?', '<p class="muted">The highest tier required by the package count, total weight or size is applied automatically.</p>'+loads.map((l,i)=>`<button class="sizeOption" data-act="choose" data-type="${i}">${picture(i)}<span><b>${l.name}</b><small>${l.tip}</small></span></button>`).join(''))}
 function toggleStore(){
  const other=get('supplier')==='other';
  $('#shopBranch').hidden=get('shopStore')!=='specific';$('#pmNote').hidden=!$('#pm').checked;
@@ -54,22 +49,50 @@ function price(r){
  '<div class="row total"><span>'+(unknown?'Delivery only':count?'Estimated total':'Delivery total')+'</span><strong>'+dollars(unknown?delivery:total)+'</strong></div>'+
  (count&&!unknown?'<small>Before tax. Final materials cost comes from the receipt.</small>':!r.shop?'<small>Pay the store separately for materials.</small>':'')
 }
+// Keep the initial selection separate from the automatically calculated tier.
+function orderLoad(){
+ const active=shopping()?partsData().filter(p=>p.name):[];
+ const units=shopping()?(active.length&&active.every(p=>Number.isSafeInteger(p.qty)&&p.qty>=1&&p.qty<=999)?active.reduce((n,p)=>n+p.qty,0):null):
+  ($('#loadCount').value.trim()?$('#loadCount').valueAsNumber:null);
+ return {count:units,weightLb:$('#loadWeight').value.trim()?$('#loadWeight').valueAsNumber:null,handling:get('loadHandling')}
+}
+function refreshTier(){
+ const load=orderLoad(),assessment=DartRunTierPolicy.assess(load);
+ type=assessment.hasEstimate?assessment.type:chosenType;
+ $('#pickupCountField').hidden=shopping();$('#shopCountField').hidden=!shopping();
+ $('#shopCount').textContent=DartRunTierPolicy.countOK(load.count)?load.count+' '+(load.count===1?'unit':'units'):'Add items above';
+ const label=loads[type].name,previous=loads[chosenType].name;
+ const heading=assessment.capacity?'Capacity check needed':assessment.hasEstimate?(type!==chosenType?'Changed from '+previous+' to '+label+(assessment.valid?'':' (estimate)'):label+(assessment.valid?' is the correct tier':' · estimated tier')):'Your tier will be calculated automatically';
+ const detail=assessment.valid?tierLoadLabel(load)+' · Based on count, weight and size.':
+  assessment.capacity?assessment.error:assessment.hasEstimate?assessment.error:'Enter quantity and weight to confirm your tier.';
+ const status=$('#loadStatus'),message='<strong>'+esc(heading)+'</strong><small>'+esc(detail)+'</small>';
+ if(status.innerHTML!==message)status.innerHTML=message;
+ status.classList.toggle('needs-review',assessment.capacity);
+ $('#loadSummary').innerHTML=loadBlock(type,assessment.valid,assessment.capacity);
+ return {load,assessment}
+}
 function refreshQuote(){
+ const {assessment}=refreshTier();
+ if(assessment.capacity){
+  $('#phonePrice').textContent='—';$('#phoneLabel').textContent='Capacity check required';
+  $('#quote').innerHTML='<p class="pending">Contact DartRun to confirm vehicle capacity before ordering.</p>';return
+ }
  const r={type,parts:shopping()?partsData():[],...calc(),shop:shopping()};
  const {total,delivery,count,unknown}=estimateData(r);
  $('#phonePrice').textContent=dollars(unknown?delivery:total);
- $('#phoneLabel').textContent=unknown?'Delivery only':count?'Est. before tax':'Delivery fee';
+ $('#phoneLabel').textContent=assessment.valid?(unknown?'Delivery only':count?'Est. before tax':'Delivery fee'):(unknown||!count?'Delivery estimate':'Estimated total');
  $('#quote').innerHTML=price(r)
 }
 
-function loadBlock(i,change){
- return `${picture(i)}<div class="between"><h2>${loads[i].name}</h2>${change?'<a class="text" href="#start">Change</a>':''}</div>`
+function loadBlock(i,valid,capacity){
+ return `<div class="between"><h2>${loads[i].name}</h2><small class="tier-auto-label">${capacity?'Capacity check':valid?'Auto-calculated':'Estimated tier'}</small></div>`
 }
 function resetDraft(){
  clearErrors();form.reset();setTiming();setParts();$('#items').dataset.sample='';$('#parts').dataset.sample='';
 }
 function fill(){
  resetDraft();$('#details .sample').hidden=true;
+ type=chosenType;$('#loadWeight').value=[8,35,65][type];$('#loadCount').value=[3,6,10][type];
  if(shopping()){
   setParts(shopExamples[type]);$('#parts').dataset.sample='yes';
   $('#pm').checked=false
@@ -81,7 +104,8 @@ function fill(){
  setTiming('ASAP');toggleStore();refreshQuote()
 }
 function repeat(r){
- resetDraft();type=r.type;setMode(r.shop?'shop':'pickup');
+ resetDraft();type=chosenType=r.type;setMode(r.shop?'shop':'pickup');
+ if(r.load){$('#loadCount').value=r.load.count;$('#loadWeight').value=r.load.weightLb;$('#loadHandling').value=r.load.handling}
  if(r.shop){
   setParts(r.parts);
   if(r.storeChoice==='specific'&&r.pickup){$('#shopStore').value='specific';$('#branch').value=r.pickup}
@@ -100,7 +124,6 @@ function clearErrors(){all('[aria-invalid]').forEach(el=>el.removeAttribute('ari
 function updateDetails(){
  setMode(mode);$('#details .sample').hidden=(shopping()?partsData().some(p=>p.name):!!get('ticket'))&&!!get('site');
  $('#items').placeholder='Example: '+loads[type].items;
- $('#loadSummary').innerHTML=loadBlock(type,true);
  $('#recent').innerHTML=runs.length?`<button type="button" data-act="recent" class="text">Use last site · ${esc(runs[0].site)}</button>`:'';
  toggleStore();refreshQuote();clearErrors()
 }
@@ -108,7 +131,7 @@ form.oninput=ev=>{
  clearErrors();if(!get('site')&&!get('ticket'))$('#details .sample').hidden=false;
  if(ev.target.id==='items')$('#items').dataset.sample='';
  if(ev.target.closest('#parts'))$('#parts').dataset.sample='';
- if(ev.target.closest('#parts'))refreshQuote()
+ if(ev.target.closest('#parts,.load-details'))refreshQuote()
 };
 form.onchange=()=>{toggleStore();refreshQuote();clearErrors()};
 const errors={supplier:'Choose a supply house.',other:'Enter the store name and address.',ticket:'Enter your pickup order number.',items:'Tell us what to pick up.',site:'Enter the job site address.'};
@@ -118,19 +141,22 @@ function validate(){
  for(const id of shopping()?['site']:Object.keys(errors)){
   const el=$('#'+id);if(el.required&&!get(id))return invalid(el,errors[id])
  }
+ const {assessment}=refreshTier();
+ if(!assessment.valid){const field=assessment.field==='count'?(shopping()?$('#parts .qty'):$('#loadCount')):assessment.field==='weightLb'?$('#loadWeight'):$('#loadHandling');return invalid(field,assessment.error)}
  return validateTiming()
 }
 connectTiming();
 form.onsubmit=beginCheckout;
 function draft(){
  const source=shopping()?shoppingData():{pickup:get('supplier')==='other'?get('other'):get('supplier'),ticket:get('ticket'),items:get('items')};
- return {type,...source,site:get('site'),notes:get('notes'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
+ const {load}=refreshTier();
+ return {type,load,...source,site:get('site'),notes:get('notes'),when:deliverBy?deadlineText(deliverBy):timingMode,deliverBy,...calc()}
 }
 function stop(symbol,label,headline,sub){
  return `<div class="line"><i class="bubble">${icon(symbol)}</i><div><small>${label}</small><strong>${esc(headline)}</strong>${sub?'<span class="muted">'+esc(sub)+'</span>':''}</div></div>`
 }
 function route(r){
- return `<div class="route">${r.shop?shopSummary(r):stop('store','Pickup',r.pickup,'Order #'+r.ticket)+stop('package',loads[r.type].name,r.items,'')}${stop('pin','Job site',r.site,r.notes)}${stop('clock','Delivery time',r.when,'')}</div>`
+ return `<div class="route">${r.shop?shopSummary(r):stop('store','Pickup',r.pickup,'Order #'+r.ticket)+stop('package',loads[r.type].name,r.items,tierLoadLabel(r.load))}${stop('pin','Job site',r.site,r.notes)}${stop('clock','Delivery time',r.when,'')}</div>`
 }
 function reviewItems(r){
  if(!r.shop)return '<h2>Review pickup</h2>'+route(r);
@@ -139,7 +165,7 @@ function reviewItems(r){
   return `<li><b class="lineQty">${p.qty} ×</b><div><strong>${esc(partDescription(p))}</strong><small>${detail}</small></div><b class="lineAmount">${p.product?dollars(lineTotal(p)):'Pending'}</b></li>`
  }).join('');
  return `<h2>Review items</h2><ul class="reviewItems">${products}</ul>
- <div class="route">${stop('store','Shop at',r.pickup,'')+stop('pin','Deliver to',r.site,r.notes)+stop('clock','Delivery time',r.when,loads[r.type].name)}</div>`
+ <div class="route">${stop('store','Shop at',r.pickup,'')+stop('pin','Deliver to',r.site,r.notes)+stop('clock','Delivery time',r.when,loads[r.type].name+' · '+tierLoadLabel(r.load))}</div>`
 }
 function paymentRecord(r){
  const {due,unknown}=paymentInfo(r);
@@ -151,7 +177,7 @@ function paymentNote(r){
 function review(){
  const r=draft(),hold=r.pm==='pending';
  $('#review').innerHTML=`<div class="heading"><div><div class="step">Step 3 of 3 <span class="meter three"><b></b><b></b><b></b></span></div><h1 tabindex="-1">Checkout</h1></div><a class="plain" href="#details">${icon('edit',17)}Edit order</a></div>
- <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2>${price(r)}
+ <div class="columns"><div class="panel">${reviewItems(r)}</div><form class="panel summary" id="send"><h2>Order summary</h2><div class="review-tier"><strong>${loads[r.type].name}</strong><small>${esc(tierLoadLabel(r.load))}</small></div>${price(r)}
  ${hold?'<div class="pending">Your project manager reviews and pays in My runs.</div>':''}
  ${hold?'':'<div id="stripeCheckout"><p>Loading Stripe test quote…</p></div>'}
  <div class="demoNotice">Original demo · No money will be charged.</div>
@@ -166,7 +192,7 @@ function review(){
   const manual=$('#manualDriver').checked;
   const newRun={...r,id,manual,stage:0,...(hold?{}:{payment:paymentRecord(r)}),...(hold||manual?{}:{demoStart:Date.now()})};
   runs.unshift(newRun);save(hold?'Waiting for demo approval':'Demo payment complete · No charge');
-  resetDraft();type=0;setMode('pickup');filter='all';go('runs',true);if(manual&&!pending(newRun))assignDriver(newRun)
+  resetDraft();type=chosenType=0;setMode('pickup');filter='all';go('runs',true);if(manual&&!pending(newRun))assignDriver(newRun)
  }
 }
 
@@ -277,7 +303,7 @@ function cancel(r){
  $('#cancel').onclick=()=>{if(r.driverKey){modal.close();driverControl(r,'cancel')}else advance(r,4)}
 }
 function sample(fromStart){
- const replace=()=>{modal.close();if(fromStart)type=0;fill();go('details')};
+ const replace=()=>{modal.close();if(fromStart)type=chosenType=0;fill();go('details')};
  if(['items','ticket','site','notes','other','supplier','branch'].some(id=>get(id))||partsData().some(p=>p.name)){
  popup('Use sample details?', '<p>This replaces your current delivery form. Your saved runs stay the same.</p><button class="primary wide" id="replace">Use example</button><button class="text wide" data-act="close">Keep my details</button>');
  $('#replace').onclick=replace
@@ -303,7 +329,7 @@ document.addEventListener('click',ev=>{
  case 'removePart':clearErrors();$('#parts').dataset.sample='';b.closest('.part').remove();numberParts();relist();break;
  case 'sample':sample(true);break;
  case 'fill':sample(false);break;
- case 'choose':if($('#parts').dataset.sample==='yes'&&type!==Number(b.dataset.type))setParts(shopExamples[Number(b.dataset.type)]);type=Number(b.dataset.type);if($('#items').dataset.sample==='yes')$('#items').value=loads[type].items;go('details');break;
+ case 'choose':chosenType=Number(b.dataset.type);type=chosenType;go('details');break;
  case 'ticket':popup('Find your order number','<p>Look for the order number on your store receipt or confirmation email. The driver uses it at the pickup counter.</p><p>For this demo, try <b>WC-1048</b>.</p><button class="primary wide" data-act="close">Got it</button>');break;
  case 'recent':$('#site').value=runs[0].site;$('#notes').value=runs[0].notes||'';clearErrors();$('#site').focus();break;
  case 'sizes':sizes();break;

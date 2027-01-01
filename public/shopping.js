@@ -3,8 +3,8 @@ const services={pickup:'Pick up my order',shop:'Shop for me'};
 let mode='pickup',partNumber=0;
 const shopping=()=>mode==='shop';
 const shopExamples=[
- [["100573633",6],["100152392",1]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty})),
- [['196197',3],['492801',4],['303357779',2]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty})),
+ [["100573633",3],["100152392",1]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty})),
+ [['196197',3],['492801',2],['303357779',1]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty})),
  [['505709',10]].map(([sku,qty])=>({name:bySku.get(sku).name,product:bySku.get(sku),qty}))
 ];
 const anyStore='Any hardware store nearby';
@@ -58,7 +58,7 @@ function checkShop(){
  for(const row of all('.part')){
   const name=row.querySelector('.partName'),q=row.querySelector('.qty');
   if(!name.value.trim())return invalid(name,'Type the item name and size.');
-  if(!/^\d+$/.test(q.value.trim())||Number(q.value)<1)return invalid(q,'Enter a whole number of 1 or more.');
+  if(!/^\d+$/.test(q.value.trim())||Number(q.value)<1||Number(q.value)>999)return invalid(q,'Enter a whole number from 1 to 999.');
  }
  if(promptMissing())return false;
  return true

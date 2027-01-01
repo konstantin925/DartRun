@@ -562,3 +562,19 @@ dialog:has(.catalog),dialog:has(#specForm){width:min(94%,575px)}
  #choices .tier-price-row{margin-top:12px;padding-top:10px}
 }
 @media(prefers-reduced-motion:reduce){#choices .choice{transition:none}}
+
+/* Load measurements and live tier correction. */
+.tier-policy-note{font-size:.87rem;color:var(--muted);margin:12px 0 0;line-height:1.45}
+.load-details .load-explainer{font-size:.9rem;color:var(--muted);margin:10px 0 2px}
+.load-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.load-inputs>*{min-width:0}
+.load-count{display:flex;align-items:center;min-height:52px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:12px;font-weight:700}
+.load-limit{margin-top:8px;line-height:1.4}
+.load-status{margin-top:14px;border:1px solid #a9dce3;background:#e7fafc;padding:12px 14px;border-radius:10px;color:#073c55}
+.load-status strong{display:block;font-size:1rem;line-height:1.35}
+.load-status small{margin-top:5px;color:#264b5c;line-height:1.4}
+.load-status.needs-review{background:#fff3d8;border-color:#e6ad42;color:#6c4100}
+.load-status.needs-review small{color:#6c4100}
+.tier-auto-label{color:#006c84;text-align:right;font-weight:700;font-size:.77rem}
+.review-tier{border-bottom:1px solid var(--line);padding:12px 0}
+@media(max-width:420px){.load-inputs{gap:8px}.load-inputs label{font-size:.83rem;min-height:2.5em}.load-inputs input{padding:12px 9px}}

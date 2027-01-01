@@ -170,3 +170,14 @@ Leave the feature off during setup; guest checkout and driver dispatch remain un
 5. Set `DARTRUN_ACCOUNTS=1` and redeploy. Keep `DARTRUN_DISPATCH=1` and Stripe in sandbox mode.
 
 Test: create a customer, confirm email, sign in using the username, save an address, and place a new Stripe test order. Check the existing driver inbox/email and customer order history. Create a separate account and verify neither can see the other's order. Use the owner page with the distinct owner password to view customers. The pilot does not yet implement password recovery, active Pro subscription entitlements, account deletion or multiple saved addresses. Review production auth delivery and abuse controls before opening customer registration publicly.
+
+
+### Automatic delivery tiers
+The selection cards show relative cost ($, $$, $$$); checkout uses the exact delivery fee.
+The driver handles units (one box, pack, roll or individual loose item). For Shop for me the app sums quantities; prepaid pickups require the customer to enter the count. Customers estimate total packed weight in lb and choose standard, bulky, or special handling. The highest matching tier wins:
+- Dart: 1–4 units, up to 20 lb, standard size ($25).
+- Darts: 5–8 units or over 20 lb up to 50 lb when neither count nor handling requires Bucket ($45).
+- Bucket of Darts: 9+ units, over 50 lb, or bulky/long (up to 6 ft) ($65).
+- Initial self-service capacity cutoff: over 100 lb total, any one package over 50 lb, longer than 6 ft, or two-person handling requires manual capacity confirmation before ordering. One unit over 50 lb is automatically blocked. These are pilot limits, not a guarantee of vehicle suitability.
+- The same policy runs in the browser and the payment API. The backend recomputes shopping quantity and service price, stores the calculated tier and declared load details with dispatch, and rejects missing/invalid load measurements or a stale authorization amount. There is no database migration: new details live in the existing JSON order field. Weight/size are customer estimates and should be confirmed against the actual load.
+- Run `npm run test:tiers` for quantity and weight boundary, oversized load, capacity, tampering and dispatch tests.

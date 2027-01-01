@@ -86,7 +86,7 @@ await account({act:'owner-list'},403,{authorization:'Bearer incorrect-owner-123'
 assert.equal((await account({act:'owner-list'},200,owner)).d.customers.length,2);
 assert.deepEqual((await account({act:'owner-orders',id:B},200,owner)).d.orders.map(x=>x.customer_id),[B]);
 assert.equal(await checkoutCustomer(req('/api/payments',{},a),env,fake),A);
-const order={type:0,shop:false,asap:true,parts:[],details:{site:'Sample address',pickup:'Sample store',when:'ASAP',ticket:'123',items:'Parts'}},q=quote(order);
+const order={type:0,load:{count:2,weightLb:10,handling:'standard'},shop:false,asap:true,parts:[],details:{site:'Sample address',pickup:'Sample store',when:'ASAP',ticket:'123',items:'Parts'}},q=quote(order);
 const body={act:'create',kind:'order',order,confirmedTotal:q.total,token:'1'.repeat(64),customer_id:B};
 const pay=async(b,h={},status=200)=>{const r=await handlePayments(req('/api/payments',b,h),env,fake);const d=await r.json();assert.equal(r.status,status,JSON.stringify(d));return d};
 await pay(body,a);assert.equal(meta.customer,A);assert.equal(orders.at(-1).customer_id,A);

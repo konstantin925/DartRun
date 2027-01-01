@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {handlePayments,quote} from '../server/payments.js';
 const origin='https://dart.example',token='a'.repeat(64);
 const env={Secert_key:'sk_test_fake',DARTRUN_PAYMENT_ADMIN_TOKEN:'a'.repeat(40)};
-const order={type:0,shop:true,asap:false,parts:[{sku:'196197',qty:2,cost:1}],fee:1};
+const order={type:0,load:{count:2,weightLb:10,handling:'standard'},shop:true,asap:false,parts:[{sku:'196197',qty:2,cost:1}],fee:1};
 const q=quote(order);
-assert.deepEqual(q,{service:2500,materials:2748,limit:3161,total:5661});
+assert.deepEqual(q,{service:2500,materials:2748,limit:3161,total:5661,tier:0,load:{count:2,weightLb:10,handling:'standard'}});
 assert.throws(()=>quote({...order,parts:[{sku:'unknown',qty:1}]}));
 assert.throws(()=>quote({...order,parts:[{sku:'196197',qty:-1}]}));
 let form,meta,intentStatus='requires_capture',mode='order',calls=0;
@@ -47,3 +47,4 @@ assert.equal(form.get('mode'),'subscription');assert.equal(form.get('line_items[
 assert.equal(form.get('line_items[0][price_data][recurring][interval]'),'month');
 assert.equal((await call({act:'status',id,token:'c'.repeat(64)})).status,'active');
 console.log('Stripe mock tests passed: pricing, hold, capture, ownership, test-only guard, Pro.');
+

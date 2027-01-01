@@ -2,6 +2,8 @@ import {createHash,timingSafeEqual} from 'node:crypto';
 import {dispatchEnabled,prepareDispatch} from './dispatch.js';
 import {checkoutCustomer} from './accounts.js';
 import catalog from './catalog.json' with {type:'json'};
+import '../public/tiers.js';
+const tierPolicy=globalThis.DartRunTierPolicy;
 
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -15,19 +17,24 @@ const PURPOSE='dartrun-test-v1';
 
 export function quote(order){
  if(!order||typeof order!=='object'||!integer(order.type,0,2)||typeof order.shop!=='boolean'||typeof order.asap!=='boolean')throw fail('Invalid order.');
- const service=[2500,4500,6500][order.type]+(order.asap?1000:0);
- let materials=0;
+ let materials=0,shopCount=0;
  if(order.shop){
   if(!Array.isArray(order.parts)||!order.parts.length||order.parts.length>100)throw fail('Review your material list.');
   for(const p of order.parts){
    if(!p||typeof p.sku!=='string'||!Object.hasOwn(catalog,p.sku)||!integer(p.qty,1,999))throw fail('Confirm a catalog estimate for every item before card authorization.');
-   materials+=catalog[p.sku]*p.qty;
+   materials+=catalog[p.sku]*p.qty;shopCount+=p.qty;
   }
  }
+ // Recompute the load from authoritative quantities, never trust the selected tier or a claimed shop count.
+ if(!order.load||typeof order.load!=='object')throw fail('Enter the delivery load quantity, weight and handling. Refresh DartRun if these fields are missing.');
+ const load={count:order.shop?shopCount:order.load.count,weightLb:order.load.weightLb,handling:order.load.handling};
+ const assessment=tierPolicy.assess(load);
+ if(!assessment.valid)throw fail(assessment.error);
+ const tier=assessment.type,service=tierPolicy.tiers[tier].base*100+(order.asap?1000:0);
  // Provisional pilot allowance includes estimated supplier tax and price variance.
  const limit=Math.ceil(materials*115/100);
  if(limit>100000)throw fail('Pilot material authorization is limited to $1,000.');
- return {service,materials,limit,total:service+limit};
+ return {service,materials,limit,total:service+limit,tier,load};
 }
 function meta(form,prefix,values){
  for(const [k,v] of Object.entries(values))form.set(prefix+'['+k+']',String(v));

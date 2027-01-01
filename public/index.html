@@ -53,6 +53,7 @@
 </div>
 <div class="between sizeHeading"><h3>Choose a delivery tier</h3><button data-act="sizes" class="text"><i data-icon="help"></i>Help me choose</button></div>
 <div class="choices" id="choices"></div>
+<p class="tier-policy-note">We automatically use the higher tier when quantity, weight or size requires it. One box, pack or roll counts as one unit.</p>
 <div class="hintbar"><span class="demo">Tier prices cover delivery only.</span><span class="demo"><i data-icon="info"></i>Demo only. No charges or real deliveries.</span></div>
 </section></div>
 <section id="details" hidden class="wrap inner">
@@ -81,6 +82,19 @@
 <button type="button" class="text" data-act="addPart"><i data-icon="plus"></i>Add another item</button>
 <label class="agree"><input type="checkbox" id="pm">Wait for my project manager’s approval</label>
 <small id="pmNote" hidden>In this demo, you can try the manager’s review in My runs. No message is sent.</small>
+</div>
+<div class="load-details divider">
+<div class="stop"><i data-icon="package"></i><h2>Delivery load</h2></div>
+<p class="load-explainer">Count each box, pack, roll or separate item as one unit. Estimate the total packed weight and update it if the items change.</p>
+<div class="load-inputs">
+<div id="pickupCountField"><label for="loadCount">Number of items / packages</label><input type="number" id="loadCount" inputmode="numeric" min="1" max="99900" step="1" placeholder="e.g. 2"></div>
+<div id="shopCountField" hidden><label for="shopCount">Items / packages</label><output id="shopCount" class="load-count">Add items above</output></div>
+<div><label for="loadWeight">Total estimated weight (lb)</label><input type="number" id="loadWeight" inputmode="decimal" min="0.1" step="any" placeholder="e.g. 12" required></div>
+</div>
+<label for="loadHandling">Size &amp; handling</label>
+<select id="loadHandling"><option value="standard">Standard · fits in normal packages</option><option value="bulky">Bulky or longer than 4 ft (up to 6 ft)</option><option value="special">Special handling · over 6 ft, over 50 lb in one package, or needs two people</option></select>
+<small class="load-limit">Orders over 100 lb total, with a package over 50 lb, over 6 ft long, or requiring two people need a capacity check before checkout.</small>
+<div id="loadStatus" class="load-status" role="status" aria-live="polite"></div>
 </div>
 <div class="stop divider"><i data-icon="pin"></i><h2>Drop-off</h2></div>
 <label for="site">Job site address</label><input id="site" required maxlength="150" placeholder="Street address and city">

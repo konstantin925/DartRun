@@ -17,7 +17,7 @@ function orders(items){
  const field=(label,v)=>v?'<div><dt>'+esc(label)+'</dt><dd>'+esc(v)+'</dd></div>':'';
  el('orders').innerHTML=items.length?items.map(o=>{
  const d=o.details||{},state=o.payment_state==='authorized'?(o.accepted_at?'Accepted':'Authorized'):o.payment_state==='captured'?'Captured (test)':'Canceled';
- return '<article class="account-order"><div class="order-top"><div><strong>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><div><small>'+esc(new Date(o.created_at).toLocaleString())+'</small></div></div><span class="order-status">'+state+'</span></div><b>'+(d.shop?'Shop for materials':'Pick up order')+'</b><dl>'+field('Delivery tier',tierLabel(d.type))+field('Pickup',d.pickup)+field('Delivery',d.site)+field('Requested time',d.when)+field('Items',d.items)+'</dl>'+
+ return '<article class="account-order"><div class="order-top"><div><strong>Order #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><div><small>'+esc(new Date(o.created_at).toLocaleString())+'</small></div></div><span class="order-status">'+state+'</span></div><b>'+(d.shop?'Shop for materials':'Pick up order')+'</b><dl>'+field('Delivery tier',tierLabel(d.type))+field('Load',tierLoadLabel(d.load))+field('Pickup',d.pickup)+field('Delivery',d.site)+field('Requested time',d.when)+field('Items',d.items)+'</dl>'+
  (d.parts?.length?'<ul>'+d.parts.map(p=>'<li>'+esc(p.qty)+' × '+esc(p.name)+'</li>').join('')+'</ul>':'')+'<div class="order-total"><span>Original authorization (test)</span><strong>'+usd(o.service+o.material_limit)+'</strong></div></article>'
  }).join(''):'<p class="panel muted">No authorized orders yet. Start a new delivery while signed in.</p>';
 }

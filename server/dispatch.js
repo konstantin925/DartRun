@@ -29,10 +29,10 @@ function clean(value,max,required=false){
  if(typeof value!=='string'||value.length>max||required&&!value.trim())throw fail('Review your delivery details.');
  return value.trim().replace(/[\u0000-\u001f\u007f]/g,' ');
 }
-export function dispatchDetails(order){
+export function dispatchDetails(order,q){
  const d=order.details;
  if(!d||typeof d!=='object')throw fail('Review your delivery details.');
- return {type:order.type,shop:order.shop,asap:order.asap,pickup:clean(d.pickup,150,true),site:clean(d.site,150,true),notes:clean(d.notes,130),when:clean(d.when,100,true),
+ return {type:q.tier,load:q.load,shop:order.shop,asap:order.asap,pickup:clean(d.pickup,150,true),site:clean(d.site,150,true),notes:clean(d.notes,130),when:clean(d.when,100,true),
   deliverBy:Number.isSafeInteger(d.deliverBy)&&d.deliverBy>0?d.deliverBy:null,
   ticket:order.shop?'':clean(d.ticket,40,true),items:order.shop?'':clean(d.items,190,true),
   parts:order.shop?order.parts.map((p,i)=>({sku:p.sku,qty:p.qty,name:clean(d.parts?.[i]?.name,240,true)})):[]};
@@ -51,7 +51,7 @@ const one=async(env,f,id)=> (await db(env,f,'id=eq.'+id+'&limit=1'))[0];
 const patch=(env,f,id,condition,fields)=>db(env,f,'id=eq.'+id+condition,'PATCH',fields,'return=representation');
 export async function prepareDispatch(env,fetcher,id,order,q,customerId=null){
  ready(env);
- const details=dispatchDetails(order);
+ const details=dispatchDetails(order,q);
  await db(env,fetcher,'on_conflict=id','POST',{id,details,service:q.service,material_limit:q.limit,...(customerId?{customer_id:customerId}:{})},'resolution=ignore-duplicates,return=minimal');
  const saved=await one(env,fetcher,id);
  // JSONB object keys may be returned in a different order. Compare canonical recursively.
@@ -79,7 +79,7 @@ async function notifyChannel(env,f,row,channel){
  try{
   if(channel==='email'){
    const list=d.shop?d.parts.map(p=>p.qty+' x '+p.name+' (SKU '+p.sku+')').join('\n'):d.items;
-   const text='TEST ORDER '+ref+'\n'+(d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
+   const text='TEST ORDER '+ref+'\n'+(d.shop?'Shop for materials':'Pick up prepaid order')+'\nDelivery: '+d.when+(d.load?'\nLoad: '+d.load.count+' units, '+d.load.weightLb+' lb, '+d.load.handling:'')+'\nMaterials:\n'+list+'\nAuthorized maximum: '+dollars(row.service+row.material_limit)+' (test only)\nOpen your private inbox for the store, job site, and order details: '+link+'\nNo real purchases or deliveries.';
    const response=await f('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'dartrun-test-'+row.id},body:JSON.stringify({from:env.DARTRUN_FROM_EMAIL,to:[env.DARTRUN_DRIVER_EMAIL],subject:'DartRun TEST order #'+ref,text}),signal:AbortSignal.timeout(8000)});
    succes=response.ok;
   }else{
