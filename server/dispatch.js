@@ -97,7 +97,7 @@ async function notifyChannel(env,f,row,channel){
  // Conditional atomic claim prevents concurrent/retried Stripe events from sending duplicates.
  const claimed=await patch(env,f,row.id,'&'+key+'=eq.pending&payment_state=eq.authorized',{[key]:'sending'});
  if(!claimed.length)return;
- const d=row.details,link=site(env)+'/dispatch.html',ref=shortId(row.id);
+ const d=row.details,link=site(env)+'/driver',ref=shortId(row.id);
  let succes=false;
  try{
   if(channel==='email'){
