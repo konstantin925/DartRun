@@ -303,6 +303,7 @@ function findProducts(raw,answers={},group=''){
  const screwDimensions=keys.includes('screw')?words(description.replace(/\b\d+\s*(?:lbs?|pounds?|pack|count|pieces?)\b/gi,'')).filter(t=>/^\d/.test(t)):[];
 
  return indexed.filter(({item,tokens})=>{
+  if(keys.includes('drill')&&!keys.includes('star')&&/^star drill/i.test(item.name))return false;
   if(keys.includes('drill')&&!keys.includes('screw')&&tokens.includes('screw'))return false;
   if(keys.includes('roller')&&!keys.includes('cover')&&tokens.includes('cover'))return false;
   if(group&&item.group!==group)return false;
