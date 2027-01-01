@@ -13,6 +13,7 @@ async function api(act,extra={}){
  return j;
 }
 function showOrders(orders){
+ const count=byId('orderCount');if(count){count.textContent=orders.length;count.setAttribute('aria-label',orders.length+(orders.length===1?' order':' orders'))}
  const field=(label,value)=>value?'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>':'';
  const state=v=>({pending:'Not sent',sending:'Sending / unconfirmed',queued:'Queued by provider',failed:'Failed / unconfirmed'})[v]||'Unknown';
  byId('orders').innerHTML=orders.length?orders.map(o=>{
