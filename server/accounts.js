@@ -5,7 +5,7 @@ const username=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_.-]{2,29}$/.test(x);
 const email=x=>typeof x==='string'&&x.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
 const normalized=x=>typeof x==='string'?x.trim().toLowerCase():'';
 const safeEqual=(a,b)=>typeof a==='string'&&typeof b==='string'&&timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
-const orderFields='id,customer_id,created_at,details,service,material_limit,payment_state,accepted_at,driver_status,driver_lat,driver_lng,driver_accuracy_m,driver_location_at';
+const orderFields='id,customer_id,created_at,details,service,material_limit,payment_state,accepted_at,driver_status,driver_lat,driver_lng,driver_accuracy_m,driver_location_at,store_departure_at,store_arrival_at,site_departure_at,completed_at';
 const profileFields='id,username,email,email_verified,created_at,saved_address';
 const AC='__Host-dartrun_access',RC='__Host-dartrun_refresh';
 export const accountsEnabled=env=>env.DARTRUN_ACCOUNTS==='1';
