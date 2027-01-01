@@ -9,11 +9,12 @@ async function stripeCall(body){
  const j=await r.json().catch(()=>({error:'Stripe test service is not available on this deployment.'}));
  if(!r.ok)throw Error(j.error||'Unable to reach test checkout.');return j
 }
-async function paymentCustomer(){
+async function paymentCustomer(){return (await customerIdentity())?.id||null}
+async function customerIdentity(){
  const r=await fetch('/api/accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'identity'}),cache:'no-store'});
  const j=await r.json().catch(()=>({error:'Customer account service unavailable.'}));
  if(!r.ok)throw Error(j.error||'Please sign in again.');
- return j.customer?.id||null;
+ return j.customer||null;
 }
 function stripeOrder(r){return {type:r.type,load:r.load,shop:!!r.shop,asap:r.when==='ASAP',parts:r.parts?.map(p=>({sku:p.product?.sku||'',qty:p.qty}))||[],details:{returnType:r.returnType,correctItem:r.correctItem,exchangeRef:r.exchangeRef,pickup:r.pickup,site:r.site,notes:r.notes,when:r.when,deliverBy:r.deliverBy,ticket:r.ticket,items:r.items,...(r.returnPhoto?{returnPhoto:r.returnPhoto}:{}),parts:r.parts?.map(p=>({name:partDescription(p)}))||[]}}}
 async function startStripe(kind,order,confirmedTotal,button,expectedAccount=null){
