@@ -30,7 +30,7 @@ function showOrders(orders){
  }).join(''):'<p class="panel">No authorized orders yet. Complete checkout and refresh.</p>';
  document.querySelectorAll('[data-accept]').forEach(button=>button.onclick=async()=>{
   if(busy)return;busy=true;button.disabled=true;message();
-  try{await api('accept',{id:button.dataset.accept});await refresh(false);const order=latestOrders.find(x=>x.id===button.dataset.accept);if(order)await openDriverMap(order,true)}
+  try{await api('accept',{id:button.dataset.accept});const result=await api('list');showOrders(result.orders);const order=latestOrders.find(x=>x.id===button.dataset.accept);if(order)await openDriverMap(order,true)}
   catch(e){message(e.message)}
   finally{busy=false;await refresh(false)}
  });
@@ -62,8 +62,9 @@ async function openDriverMap(order,startSharing){
   setTimeout(()=>driverMap?.invalidateSize(),100);
  }
  jobCoords=await geocodeSite(order.details?.site||'');
- if(jobCoords&&!jobMarker)jobMarker=L.marker(jobCoords).addTo(driverMap).bindPopup('Job site');
+ if(jobMarker){jobMarker.remove();jobMarker=null} if(jobCoords)jobMarker=L.marker(jobCoords).addTo(driverMap).bindPopup('Job site');
  if(jobCoords)driverMap.setView(jobCoords,13);
+ renderRunTicket(order);
  if(startSharing)startSharingFor(order);
 }
 function sendDriverLocation(){
@@ -96,7 +97,7 @@ function stopSharing(){
 }
 window.addEventListener('pagehide',stopSharing);
 function signOut(){
- session++;password='';loggedIn=false;try{sessionStorage.removeItem(savedPassword)}catch{}byId('signin').hidden=false;byId('inbox').hidden=true;byId('logout').hidden=true;byId('orders').replaceChildren();byId('password').value='';message();
+ stopSharing();byId('driverMapDialog')?.close();session++;password='';loggedIn=false;try{sessionStorage.removeItem(savedPassword)}catch{}byId('signin').hidden=false;byId('inbox').hidden=true;byId('logout').hidden=true;byId('orders').replaceChildren();byId('password').value='';message();
 }
 async function refresh(clear=true){
  if(busy||!password)return;
@@ -111,3 +112,19 @@ byId('logout').onclick=signOut;
 byId('refresh').onclick=()=>refresh();
 setInterval(()=>{if(loggedIn&&!document.hidden)refresh(false)},15000);
 if(password)refresh(false);
+
+function renderRunTicket(order){
+ const d=order.details||{}, dialog=byId('driverMapDialog');
+ let panel=byId('runTicket');if(!panel){panel=document.createElement('section');panel.id='runTicket';byId('driverMap').after(panel)}
+ const stops=d.returnType?[['Collect return',d.site],['Return to store',d.pickup],...(d.returnType==='exchange'?[['Deliver replacement',d.site]]:[])]:[[d.shop?'Shop for materials':'Collect prepaid order',d.pickup],['Deliver to job site',d.site]];
+ const key='dartrun-ticket-'+order.id;let step=0;try{step=Math.min(stops.length-1,Math.max(0,Number(sessionStorage.getItem(key))||0))}catch{}
+ const items=d.parts?.length?d.parts.map(p=>p.qty+' × '+p.name):[d.items||'Confirm materials with customer'];
+ const checked=new Set();try{JSON.parse(sessionStorage.getItem(key+'-items')||'[]').forEach(i=>checked.add(i))}catch{}
+ function draw(){
+ const [title,address]=stops[step];const shopping=step===0&&!d.returnType;
+ panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0"><strong>'+esc(d.returnType?'Returns & exchanges':d.shop?'Shop for me':'Pick up my order')+'</strong><span class="order-status">STOP '+(step+1)+' / '+stops.length+'</span></div><h2 style="font-size:1.5rem;margin:8px 0">'+esc(title)+'</h2><p style="font-weight:700">'+esc(address||'Confirm location')+'</p><div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">'+(address&&!/any hardware store/i.test(address)?'<a class="secondary" style="padding:10px" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr='+encodeURIComponent(address)+'">Navigate</a>':'')+(d.contactPhone?'<a class="secondary" style="padding:10px" href="tel:'+esc(d.contactPhone)+'">Call customer</a><a class="secondary" style="padding:10px" href="sms:'+esc(d.contactPhone)+'">Text</a>':'')+'</div><div style="border:1px solid #dce5ea;border-radius:12px;padding:12px;margin:12px 0">'+stops.map((x,i)=>'<div style="padding:8px 0;display:flex;gap:10px"><strong style="color:#007d91">'+(i<step?'✓':i+1)+'</strong><div><b>'+esc(x[0])+'</b><div class="muted">'+esc(x[1]||'Confirm location')+'</div></div></div>').join('')+'</div>'+(d.ticket?'<p><b>Order / receipt:</b> '+esc(d.ticket)+'</p>':'')+(d.notes||d.instructions?'<p><b>Instructions:</b> '+esc([d.notes,d.instructions].filter(Boolean).join(' · '))+'</p>':'')+(shopping?'<h3>Verify materials</h3>'+items.map((x,i)=>'<label style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #dce5ea"><input style="width:22px;height:22px;min-height:0" type="checkbox" data-item="'+i+'" '+(checked.has(i)?'checked':'')+'>'+esc(x)+'</label>').join(''):'')+'<button id="ticketNext" class="primary wide" style="margin-top:16px">'+(step===stops.length-1?'Confirm '+(d.returnType==='return'?'return':'delivery'):d.returnType?'Confirm stop completed':'Confirm materials collected')+'</button>'+(step?'<button id="ticketBack" class="text wide">Previous stop</button>':'');
+ panel.querySelectorAll('[data-item]').forEach(c=>c.onchange=()=>{const i=Number(c.dataset.item);c.checked?checked.add(i):checked.delete(i);try{sessionStorage.setItem(key+'-items',JSON.stringify([...checked]))}catch{}});
+ byId('ticketNext').onclick=async()=>{if(shopping&&checked.size<items.length){byId('driverMapStatus').textContent='Verify every item before continuing.';return}if(step<stops.length-1){step++;try{sessionStorage.setItem(key,String(step))}catch{}draw();return}const b=byId('ticketNext');b.disabled=true;try{await api('delivered',{id:order.id});stopSharing();dialog.close();message('Run completed.');await refresh(false)}catch(e){byId('driverMapStatus').textContent=e.message;b.disabled=false}};
+ if(byId('ticketBack'))byId('ticketBack').onclick=()=>{step--;try{sessionStorage.setItem(key,String(step))}catch{}draw()};
+ }draw();
+}
